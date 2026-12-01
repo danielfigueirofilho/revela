@@ -4,7 +4,7 @@
   "installCommand": "corepack pnpm install --frozen-lockfile",
   "buildCommand": "corepack pnpm --filter @revela/app build",
   "outputDirectory": "apps/app/dist",
-  "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }],
+  "rewrites": [{ "source": "/((?!_expo/).*)", "destination": "/index.html" }],
   "headers": [
     {
       "source": "/sw.js",

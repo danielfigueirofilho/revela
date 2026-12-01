@@ -4,7 +4,9 @@ import { useEffect } from 'react';
 import { registrarServiceWorker } from '../pwa/registrarServiceWorker';
 
 export default function RootLayout() {
-  useEffect(registrarServiceWorker, []);
+  useEffect(() => {
+    registrarServiceWorker();
+  }, []);
 
   return (
     <>

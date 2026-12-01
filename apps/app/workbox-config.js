@@ -8,7 +8,10 @@ module.exports = {
   navigateFallback: '/index.html',
   // O bundle do Expo passa dos 2 MiB padrão; sem isto ele ficaria fora do cache.
   maximumFileSizeToCacheInBytes: 10 * 1024 * 1024,
-  // Uma versão nova assume na hora, sem esperar todas as abas fecharem.
+  // Na primeira visita o app já fica sob o service worker, sem recarregar.
   clientsClaim: true,
-  skipWaiting: true,
+  // Sem skipWaiting: uma versão nova só assume quando o app é fechado e aberto
+  // de novo, para um deploy não trocar os arquivos no meio de uma rodada.
+  // Ao assumir, apaga o precache da versão anterior.
+  cleanupOutdatedCaches: true,
 };
