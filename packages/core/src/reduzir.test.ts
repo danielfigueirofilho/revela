@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { estadoInicial, reduzir, type Acao, type Carta, type Estado } from './index';
+import {
+  estadoInicial,
+  reduzir,
+  type Acao,
+  type Carta,
+  type Categoria,
+  type Estado,
+} from './index';
 
 const carta: Carta = {
   id: 'teste',
@@ -12,8 +19,13 @@ const carta: Carta = {
 const iniciar: Acao = {
   tipo: 'iniciarPartida',
   equipes: ['Equipe Azul', 'Equipe Vermelha'],
-  carta,
+  cartas: [carta],
+  semente: 1,
 };
+
+function criarCarta(id: string, categoria: Categoria): Carta {
+  return { ...carta, id, categoria, resposta: id };
+}
 
 function aplicar(...acoes: Acao[]): Estado {
   return acoes.reduce(reduzir, estadoInicial);
@@ -25,7 +37,7 @@ function errarDicas(quantas: number): Acao[] {
 
 describe('iniciar partida', () => {
   it('começa a rodada na dica 1, com todos os peões na casa 0', () => {
-    expect(aplicar(iniciar)).toEqual({
+    expect(aplicar(iniciar)).toMatchObject({
       fase: 'rodada',
       equipes: [
         { nome: 'Equipe Azul', casa: 0 },
@@ -38,9 +50,44 @@ describe('iniciar partida', () => {
   });
 });
 
+describe('sorteio', () => {
+  const baralho: Carta[] = [
+    criarCarta('pedro', 'pessoa'),
+    criarCarta('rute', 'pessoa'),
+    criarCarta('jerico', 'lugar'),
+    criarCarta('betel', 'lugar'),
+    criarCarta('mana', 'coisa'),
+    criarCarta('arca', 'coisa'),
+    criarCarta('pascoa', 'evento'),
+    criarCarta('exodo', 'evento'),
+  ];
+
+  function primeiraCarta(semente: number): string {
+    const estado = reduzir(estadoInicial, {
+      tipo: 'iniciarPartida',
+      equipes: ['Equipe Azul', 'Equipe Vermelha'],
+      cartas: baralho,
+      semente,
+    });
+    if (estado.fase !== 'rodada') throw new Error('a partida não começou');
+    return estado.carta.id;
+  }
+
+  it('é previsível: a mesma semente sorteia a mesma carta', () => {
+    expect(primeiraCarta(42)).toBe(primeiraCarta(42));
+  });
+
+  it('sorteia cartas diferentes do baralho conforme a semente', () => {
+    const sorteadas = new Set(Array.from({ length: 30 }, (_, i) => primeiraCarta(i + 1)));
+
+    expect(sorteadas.size).toBeGreaterThan(1);
+    for (const id of sorteadas) expect(baralho.map((c) => c.id)).toContain(id);
+  });
+});
+
 describe('acertou', () => {
   it('na dica 1, a equipe da vez anda 10 casas e a rodada termina', () => {
-    expect(aplicar(iniciar, { tipo: 'acertou' })).toEqual({
+    expect(aplicar(iniciar, { tipo: 'acertou' })).toMatchObject({
       fase: 'fimDaRodada',
       equipes: [
         { nome: 'Equipe Azul', casa: 10 },
@@ -67,7 +114,7 @@ describe('próxima dica', () => {
 
 describe('fim das dicas', () => {
   it('errar a dica 10 encerra a rodada sem ninguém andar', () => {
-    expect(aplicar(iniciar, ...errarDicas(10))).toEqual({
+    expect(aplicar(iniciar, ...errarDicas(10))).toMatchObject({
       fase: 'fimDaRodada',
       equipes: [
         { nome: 'Equipe Azul', casa: 0 },
