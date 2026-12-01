@@ -1,0 +1,13 @@
+# Gerados
+pnpm-lock.yaml
+dist/
+.turbo/
+coverage/
+
+# Documentação e skills: fora dos checks, que valem só para código
+*.md
+*.mdx
+docs/
+.claude/
+.agents/
+.scratch/
