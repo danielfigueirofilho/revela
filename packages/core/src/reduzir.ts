@@ -26,6 +26,19 @@ export function nomePadrao(cor: Cor): string {
   return `Equipe ${NOMES_DAS_CORES[cor]}`;
 }
 
+export const MINIMO_DE_EQUIPES = 2;
+export const MAXIMO_DE_EQUIPES = 4;
+
+/** De 2 a 4 equipes, sem duas com a mesma cor. */
+export function equipesValidas(equipes: readonly EquipePreparada[]): boolean {
+  const cores = new Set(equipes.map((equipe) => equipe.cor));
+  return (
+    equipes.length >= MINIMO_DE_EQUIPES &&
+    equipes.length <= MAXIMO_DE_EQUIPES &&
+    cores.size === equipes.length
+  );
+}
+
 export interface Equipe {
   nome: string;
   cor: Cor;
@@ -71,6 +84,7 @@ export const estadoInicial: Estado = { fase: 'preparacao' };
 export function reduzir(estado: Estado, acao: Acao): Estado {
   switch (acao.tipo) {
     case 'iniciarPartida':
+      if (!equipesValidas(acao.equipes)) return estado;
       return {
         fase: 'rodada',
         equipes: acao.equipes.map(({ cor, nome }) => ({

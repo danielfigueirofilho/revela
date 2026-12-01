@@ -71,6 +71,45 @@ describe('preparação das equipes', () => {
   });
 });
 
+describe('quantidade e cores das equipes', () => {
+  const quatroCores = [
+    { cor: 'azul' },
+    { cor: 'vermelha' },
+    { cor: 'verde' },
+    { cor: 'amarela' },
+  ] as const;
+
+  it.each([2, 3, 4])('começa a partida com %i equipes', (quantas) => {
+    const estado = aplicar({
+      tipo: 'iniciarPartida',
+      equipes: quatroCores.slice(0, quantas),
+      carta,
+    });
+
+    expect(estado.fase).toBe('rodada');
+    expect(estado).toHaveProperty('equipes.length', quantas);
+  });
+
+  it.each([
+    { quantas: 1, equipes: [{ cor: 'azul' }] },
+    { quantas: 5, equipes: [...quatroCores, { cor: 'azul' }] },
+  ] as const)('não começa a partida com $quantas equipe(s)', ({ equipes }) => {
+    expect(aplicar({ tipo: 'iniciarPartida', equipes: [...equipes], carta })).toEqual(
+      estadoInicial,
+    );
+  });
+
+  it('não começa a partida se duas equipes têm a mesma cor', () => {
+    const estado = aplicar({
+      tipo: 'iniciarPartida',
+      equipes: [{ cor: 'azul' }, { cor: 'verde' }, { cor: 'azul', nome: 'Outra' }],
+      carta,
+    });
+
+    expect(estado).toEqual(estadoInicial);
+  });
+});
+
 describe('acertou', () => {
   it('na dica 1, a equipe da vez anda 10 casas e a rodada termina', () => {
     expect(aplicar(iniciar, { tipo: 'acertou' })).toEqual({
