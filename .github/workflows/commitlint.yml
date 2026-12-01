@@ -2,6 +2,8 @@ name: Commitlint
 
 on:
   pull_request:
+    # edited: revalida quando só o título do PR muda.
+    types: [opened, edited, synchronize, reopened]
 
 concurrency:
   group: commitlint-${{ github.ref }}
