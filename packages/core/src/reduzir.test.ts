@@ -32,6 +32,7 @@ describe('iniciar partida', () => {
         { nome: 'Equipe Vermelha', cor: 'vermelha', casa: 0 },
       ],
       equipeDaVez: 0,
+      equipeLeitora: 1,
       carta,
       dica: 1,
     });
@@ -119,6 +120,7 @@ describe('acertou', () => {
         { nome: 'Equipe Vermelha', cor: 'vermelha', casa: 0 },
       ],
       equipeDaVez: 0,
+      equipeLeitora: 1,
       carta,
       resultado: { tipo: 'acerto', dica: 1, casas: 10 },
     });
@@ -146,6 +148,7 @@ describe('fim das dicas', () => {
         { nome: 'Equipe Vermelha', cor: 'vermelha', casa: 0 },
       ],
       equipeDaVez: 0,
+      equipeLeitora: 1,
       carta,
       resultado: { tipo: 'semAcerto' },
     });
@@ -179,5 +182,89 @@ describe('rodada encerrada', () => {
 
     expect(reduzir(encerrada, { tipo: 'acertou' })).toEqual(encerrada);
     expect(reduzir(encerrada, { tipo: 'proximaDica' })).toEqual(encerrada);
+  });
+});
+
+describe('alternância das rodadas', () => {
+  const todas = [
+    { cor: 'azul' },
+    { cor: 'vermelha' },
+    { cor: 'verde' },
+    { cor: 'amarela' },
+  ] as const;
+
+  /** Joga `rodadas` rodadas (todas com acerto na dica 1) e anota quem foi a da vez e a leitora. */
+  function quemJogou(quantasEquipes: number, rodadas: number) {
+    let estado = aplicar({
+      tipo: 'iniciarPartida',
+      equipes: todas.slice(0, quantasEquipes),
+      carta,
+    });
+    const vezes: [number, number][] = [];
+    for (let i = 0; i < rodadas; i++) {
+      if (estado.fase !== 'rodada') throw new Error(`fase inesperada: ${estado.fase}`);
+      vezes.push([estado.equipeDaVez, estado.equipeLeitora]);
+      estado = reduzir(estado, { tipo: 'acertou' });
+      estado = reduzir(estado, { tipo: 'proximaRodada', carta });
+    }
+    return vezes;
+  }
+
+  it('com 2 equipes, as duas se revezam entre a da vez e a leitora', () => {
+    expect(quemJogou(2, 4)).toEqual([
+      [0, 1],
+      [1, 0],
+      [0, 1],
+      [1, 0],
+    ]);
+  });
+
+  it('com 3 equipes, a da vez avança na ordem e a leitora é sempre a seguinte', () => {
+    expect(quemJogou(3, 4)).toEqual([
+      [0, 1],
+      [1, 2],
+      [2, 0],
+      [0, 1],
+    ]);
+  });
+
+  it('com 4 equipes, a da vez avança na ordem e a leitora é sempre a seguinte', () => {
+    expect(quemJogou(4, 5)).toEqual([
+      [0, 1],
+      [1, 2],
+      [2, 3],
+      [3, 0],
+      [0, 1],
+    ]);
+  });
+
+  it('a próxima rodada começa na dica 1 com a nova carta, mantendo a ordem e as casas', () => {
+    const outraCarta: Carta = { ...carta, id: 'outra', resposta: 'Outra' };
+
+    const estado = aplicar(
+      { tipo: 'iniciarPartida', equipes: todas.slice(0, 3), carta },
+      ...errarDicas(2),
+      { tipo: 'acertou' },
+      { tipo: 'proximaRodada', carta: outraCarta },
+    );
+
+    expect(estado).toEqual({
+      fase: 'rodada',
+      equipes: [
+        { nome: 'Equipe Azul', cor: 'azul', casa: 8 },
+        { nome: 'Equipe Vermelha', cor: 'vermelha', casa: 0 },
+        { nome: 'Equipe Verde', cor: 'verde', casa: 0 },
+      ],
+      equipeDaVez: 1,
+      equipeLeitora: 2,
+      carta: outraCarta,
+      dica: 1,
+    });
+  });
+
+  it('ignora a próxima rodada enquanto a rodada atual não terminou', () => {
+    const emJogo = aplicar(iniciar, ...errarDicas(3));
+
+    expect(reduzir(emJogo, { tipo: 'proximaRodada', carta })).toEqual(emJogo);
   });
 });

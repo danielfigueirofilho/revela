@@ -58,6 +58,8 @@ export type Estado =
       equipes: Equipe[];
       /** Índice, em `equipes`, da equipe da vez. */
       equipeDaVez: number;
+      /** Índice, em `equipes`, da equipe leitora: sempre a seguinte, na ordem, à da vez. */
+      equipeLeitora: number;
       carta: Carta;
       /** Número da dica atual, de 1 a 10. */
       dica: number;
@@ -66,6 +68,7 @@ export type Estado =
       fase: 'fimDaRodada';
       equipes: Equipe[];
       equipeDaVez: number;
+      equipeLeitora: number;
       carta: Carta;
       resultado: Resultado;
     };
@@ -77,7 +80,8 @@ export const TOTAL_DE_DICAS = 10;
 export type Acao =
   | { tipo: 'iniciarPartida'; equipes: EquipePreparada[]; carta: Carta }
   | { tipo: 'proximaDica' }
-  | { tipo: 'acertou' };
+  | { tipo: 'acertou' }
+  | { tipo: 'proximaRodada'; carta: Carta };
 
 export const estadoInicial: Estado = { fase: 'preparacao' };
 
@@ -92,7 +96,18 @@ export function reduzir(estado: Estado, acao: Acao): Estado {
           cor,
           casa: 0,
         })),
-        equipeDaVez: 0,
+        ...vezDa(0, acao.equipes.length),
+        carta: acao.carta,
+        dica: 1,
+      };
+
+    case 'proximaRodada':
+      if (estado.fase !== 'fimDaRodada') return estado;
+      // A ordem das equipes não muda: a vez passa para a seguinte.
+      return {
+        fase: 'rodada',
+        equipes: estado.equipes,
+        ...vezDa(estado.equipeDaVez + 1, estado.equipes.length),
         carta: acao.carta,
         dica: 1,
       };
@@ -126,7 +141,14 @@ function encerrarRodada(
     fase: 'fimDaRodada',
     equipes,
     equipeDaVez: rodada.equipeDaVez,
+    equipeLeitora: rodada.equipeLeitora,
     carta: rodada.carta,
     resultado,
   };
+}
+
+/** A equipe da vez (dada pela posição na ordem, com volta) e a leitora, a seguinte a ela. */
+function vezDa(posicao: number, quantasEquipes: number) {
+  const equipeDaVez = posicao % quantasEquipes;
+  return { equipeDaVez, equipeLeitora: (equipeDaVez + 1) % quantasEquipes };
 }
