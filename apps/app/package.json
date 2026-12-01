@@ -25,14 +25,15 @@
     "@typescript/native": "npm:typescript@^7.0.2",
     "eslint": "^9.39.5",
     "eslint-config-expo": "^58.0.4",
-    "typescript": "npm:@typescript/typescript6@~6.0.2"
+    "typescript": "npm:@typescript/typescript6@~6.0.2",
+    "workbox-cli": "^7.4.1"
   },
   "scripts": {
     "start": "expo start",
     "web": "expo start --web",
     "android": "expo start --android",
     "ios": "expo start --ios",
-    "build": "expo export --platform web",
+    "build": "expo export --platform web && workbox generateSW workbox-config.js",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit"
   },
