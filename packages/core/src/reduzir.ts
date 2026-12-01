@@ -10,9 +10,32 @@ export interface Carta {
   dicas: readonly string[];
 }
 
+/** As 4 cores fixas, na ordem em que aparecem na preparação. */
+export const CORES = ['azul', 'vermelha', 'verde', 'amarela'] as const;
+export type Cor = (typeof CORES)[number];
+
+const NOMES_DAS_CORES: Record<Cor, string> = {
+  azul: 'Azul',
+  vermelha: 'Vermelha',
+  verde: 'Verde',
+  amarela: 'Amarela',
+};
+
+/** O nome que a equipe recebe se não editar: "Equipe <Cor>". */
+export function nomePadrao(cor: Cor): string {
+  return `Equipe ${NOMES_DAS_CORES[cor]}`;
+}
+
 export interface Equipe {
   nome: string;
+  cor: Cor;
   casa: number;
+}
+
+/** Uma equipe como o organizador a prepara: a cor e, se quiser, um nome editado. */
+export interface EquipePreparada {
+  cor: Cor;
+  nome?: string;
 }
 
 export type Estado =
@@ -39,7 +62,7 @@ export type Resultado = { tipo: 'acerto'; dica: number; casas: number } | { tipo
 export const TOTAL_DE_DICAS = 10;
 
 export type Acao =
-  | { tipo: 'iniciarPartida'; equipes: string[]; carta: Carta }
+  | { tipo: 'iniciarPartida'; equipes: EquipePreparada[]; carta: Carta }
   | { tipo: 'proximaDica' }
   | { tipo: 'acertou' };
 
@@ -50,7 +73,11 @@ export function reduzir(estado: Estado, acao: Acao): Estado {
     case 'iniciarPartida':
       return {
         fase: 'rodada',
-        equipes: acao.equipes.map((nome) => ({ nome, casa: 0 })),
+        equipes: acao.equipes.map(({ cor, nome }) => ({
+          nome: nome?.trim() || nomePadrao(cor),
+          cor,
+          casa: 0,
+        })),
         equipeDaVez: 0,
         carta: acao.carta,
         dica: 1,

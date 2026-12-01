@@ -11,7 +11,7 @@ const carta: Carta = {
 
 const iniciar: Acao = {
   tipo: 'iniciarPartida',
-  equipes: ['Equipe Azul', 'Equipe Vermelha'],
+  equipes: [{ cor: 'azul' }, { cor: 'vermelha' }],
   carta,
 };
 
@@ -28,8 +28,8 @@ describe('iniciar partida', () => {
     expect(aplicar(iniciar)).toEqual({
       fase: 'rodada',
       equipes: [
-        { nome: 'Equipe Azul', casa: 0 },
-        { nome: 'Equipe Vermelha', casa: 0 },
+        { nome: 'Equipe Azul', cor: 'azul', casa: 0 },
+        { nome: 'Equipe Vermelha', cor: 'vermelha', casa: 0 },
       ],
       equipeDaVez: 0,
       carta,
@@ -38,13 +38,46 @@ describe('iniciar partida', () => {
   });
 });
 
+describe('preparação das equipes', () => {
+  it('dá a cada equipe o nome padrão "Equipe <Cor>"', () => {
+    const estado = aplicar({
+      tipo: 'iniciarPartida',
+      equipes: [{ cor: 'verde' }, { cor: 'amarela' }, { cor: 'azul' }, { cor: 'vermelha' }],
+      carta,
+    });
+
+    expect(estado).toHaveProperty('equipes', [
+      { nome: 'Equipe Verde', cor: 'verde', casa: 0 },
+      { nome: 'Equipe Amarela', cor: 'amarela', casa: 0 },
+      { nome: 'Equipe Azul', cor: 'azul', casa: 0 },
+      { nome: 'Equipe Vermelha', cor: 'vermelha', casa: 0 },
+    ]);
+  });
+
+  it('usa o nome editado quando a equipe o informa', () => {
+    const estado = aplicar({
+      tipo: 'iniciarPartida',
+      equipes: [
+        { cor: 'azul', nome: 'Os Levitas' },
+        { cor: 'verde', nome: '   ' },
+      ],
+      carta,
+    });
+
+    expect(estado).toHaveProperty('equipes', [
+      { nome: 'Os Levitas', cor: 'azul', casa: 0 },
+      { nome: 'Equipe Verde', cor: 'verde', casa: 0 },
+    ]);
+  });
+});
+
 describe('acertou', () => {
   it('na dica 1, a equipe da vez anda 10 casas e a rodada termina', () => {
     expect(aplicar(iniciar, { tipo: 'acertou' })).toEqual({
       fase: 'fimDaRodada',
       equipes: [
-        { nome: 'Equipe Azul', casa: 10 },
-        { nome: 'Equipe Vermelha', casa: 0 },
+        { nome: 'Equipe Azul', cor: 'azul', casa: 10 },
+        { nome: 'Equipe Vermelha', cor: 'vermelha', casa: 0 },
       ],
       equipeDaVez: 0,
       carta,
@@ -59,8 +92,8 @@ describe('próxima dica', () => {
 
     expect(estado).toMatchObject({ fase: 'rodada', dica: 2 });
     expect(estado).toHaveProperty('equipes', [
-      { nome: 'Equipe Azul', casa: 0 },
-      { nome: 'Equipe Vermelha', casa: 0 },
+      { nome: 'Equipe Azul', cor: 'azul', casa: 0 },
+      { nome: 'Equipe Vermelha', cor: 'vermelha', casa: 0 },
     ]);
   });
 });
@@ -70,8 +103,8 @@ describe('fim das dicas', () => {
     expect(aplicar(iniciar, ...errarDicas(10))).toEqual({
       fase: 'fimDaRodada',
       equipes: [
-        { nome: 'Equipe Azul', casa: 0 },
-        { nome: 'Equipe Vermelha', casa: 0 },
+        { nome: 'Equipe Azul', cor: 'azul', casa: 0 },
+        { nome: 'Equipe Vermelha', cor: 'vermelha', casa: 0 },
       ],
       equipeDaVez: 0,
       carta,
@@ -95,8 +128,8 @@ describe('pontuação', () => {
       resultado: { tipo: 'acerto', dica, casas },
     });
     expect(estado).toHaveProperty('equipes', [
-      { nome: 'Equipe Azul', casa: casas },
-      { nome: 'Equipe Vermelha', casa: 0 },
+      { nome: 'Equipe Azul', cor: 'azul', casa: casas },
+      { nome: 'Equipe Vermelha', cor: 'vermelha', casa: 0 },
     ]);
   });
 });

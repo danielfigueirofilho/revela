@@ -1,11 +1,11 @@
-import type { Estado } from '@revela/core';
+import type { EquipePreparada, Estado } from '@revela/core';
 import { cartaFixa } from '@revela/content';
 import { router } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 import { Botao } from '../partida/Botao';
 import { usePartida } from '../partida/usePartida';
 
-const EQUIPES = ['Equipe Azul', 'Equipe Vermelha'];
+const EQUIPES: EquipePreparada[] = [{ cor: 'azul' }, { cor: 'vermelha' }];
 
 export default function Inicio() {
   const estado = usePartida((p) => p.estado);
