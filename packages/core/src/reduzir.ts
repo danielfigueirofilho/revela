@@ -352,9 +352,9 @@ function aplicarAcao(estado: Estado, acao: Exclude<Acao, { tipo: 'desfazer' }>):
       const vez = vezDa(estado.equipeDaVez + 1, estado.equipes.length, perdeu);
       return {
         fase: 'rodada',
-        // Quem foi pulado já cumpriu a vez perdida.
+        // Quem foi pulado já cumpriu a vez perdida; a da vez também, se a busca deu a volta até ela.
         equipes: estado.equipes.map((equipe, i) => {
-          if (!vez.perderamAVez?.includes(i)) return equipe;
+          if (!vez.perderamAVez?.includes(i) && i !== vez.equipeDaVez) return equipe;
           const cumprida = { ...equipe };
           delete cumprida.perdeAVez;
           return cumprida;
@@ -557,15 +557,20 @@ function encerrarRodada(rodada: RodadaEncerrada, equipes: Equipe[], quemAndou?: 
 /**
  * A equipe da vez (dada pela posição na ordem, com volta, pulando quem perdeu a vez) e a
  * leitora, sempre a seguinte à equipe que realmente joga, mesmo que esta tenha perdido a vez.
+ *
+ * Perder a vez pula a próxima jogada daquela equipe como equipe da vez. Cada equipe é pulada
+ * no máximo uma vez: se todas as equipes a partir da posição perderam a vez, a busca dá a
+ * volta e a primeira delas joga (as vezes perdidas se anulam). Quem joga nunca está em
+ * `perderamAVez`.
  */
 function vezDa(posicao: number, quantasEquipes: number, perdeuAVez: (equipe: number) => boolean) {
-  const perderamAVez: number[] = [];
+  const puladas: number[] = [];
   let equipeDaVez = posicao % quantasEquipes;
-  // Cada equipe é pulada no máximo uma vez, então a busca sempre termina.
-  while (perdeuAVez(equipeDaVez) && !perderamAVez.includes(equipeDaVez)) {
-    perderamAVez.push(equipeDaVez);
+  while (perdeuAVez(equipeDaVez) && !puladas.includes(equipeDaVez)) {
+    puladas.push(equipeDaVez);
     equipeDaVez = (equipeDaVez + 1) % quantasEquipes;
   }
+  const perderamAVez = puladas.filter((equipe) => equipe !== equipeDaVez);
   return {
     equipeDaVez,
     equipeLeitora: (equipeDaVez + 1) % quantasEquipes,
