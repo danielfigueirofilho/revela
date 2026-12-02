@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Botao } from '../partida/Botao';
 import { Conferir } from '../partida/Conferir';
+import { Desfazer } from '../partida/Desfazer';
 import { usePartida } from '../partida/usePartida';
 
 const DURACAO_EM_SEGUNDOS = 60;
@@ -20,6 +21,8 @@ export default function Solo() {
 
   if (estado.fase === 'roubo') return <Redirect href="/roubo" />;
   if (estado.fase === 'fimDosPalpites') return <Redirect href="/revelacao" />;
+  // Desfazer o invocar volta à dica.
+  if (estado.fase === 'rodada') return <Redirect href="/dica" />;
   if (estado.fase !== 'soloScripturas') return <Redirect href="/" />;
 
   const equipeDaVez = estado.equipes[estado.equipeDaVez]?.nome ?? '';
@@ -32,6 +35,7 @@ export default function Solo() {
 
   return (
     <View style={styles.tela}>
+      <Desfazer />
       <Text style={styles.titulo}>Solo Scripturas</Text>
       <Text style={styles.contexto}>
         {equipeDaVez} procura a resposta na Bíblia (dica {estado.dica}).

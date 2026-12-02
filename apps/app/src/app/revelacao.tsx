@@ -2,6 +2,7 @@ import type { Estado } from '@revela/core';
 import { Redirect, router } from 'expo-router';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Botao } from '../partida/Botao';
+import { Desfazer } from '../partida/Desfazer';
 import { usePartida } from '../partida/usePartida';
 
 /**
@@ -16,6 +17,7 @@ export default function Revelacao() {
   if (estado.fase === 'fimDosPalpites') {
     return (
       <View style={[styles.tela, styles.centro]}>
+        <Desfazer />
         <Text style={styles.titulo}>{descreverPalpites(estado)}</Text>
         <Text style={styles.instrucao}>Mostre o celular a todas as equipes.</Text>
         <Botao titulo="Revelar" onPress={() => despachar({ tipo: 'revelar' })} />
@@ -23,6 +25,10 @@ export default function Revelacao() {
     );
   }
 
+  // Desfazer antes de revelar volta à tela de onde os palpites acabaram.
+  if (estado.fase === 'rodada') return <Redirect href="/dica" />;
+  if (estado.fase === 'soloScripturas') return <Redirect href="/solo" />;
+  if (estado.fase === 'roubo') return <Redirect href="/roubo" />;
   if (estado.fase !== 'revelacao') return <Redirect href="/" />;
 
   const { carta } = estado;
