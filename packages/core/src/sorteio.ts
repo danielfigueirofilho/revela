@@ -1,3 +1,4 @@
+import type { Historico } from './historico';
 import type { Carta, Categoria } from './reduzir';
 
 /**
@@ -18,19 +19,6 @@ export interface EntradaDoSorteio {
   /** O histórico de aparições do dispositivo. Sem ele, todas as cartas contam como novas. */
   historico?: Historico;
 }
-
-/** Quantas vezes uma carta já foi revelada neste dispositivo, e quando foi a última. */
-export interface Aparicoes {
-  vezes: number;
-  /** Momento da última revelação, em milissegundos desde 1970 (Date.now()). */
-  ultimaVez: number;
-}
-
-/**
- * O histórico de aparições, por id da carta. Cartas ausentes nunca foram
- * reveladas (0 aparições). O core só lê: quem guarda é o app.
- */
-export type Historico = Readonly<Record<string, Aparicoes>>;
 
 export interface ResultadoDoSorteio {
   carta: Carta;

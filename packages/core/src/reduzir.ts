@@ -1,4 +1,5 @@
-import { sortearCarta, type Historico } from './sorteio';
+import type { Historico } from './historico';
+import { sortearCarta } from './sorteio';
 
 export type Categoria = 'pessoa' | 'lugar' | 'coisa' | 'evento';
 
