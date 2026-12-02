@@ -139,7 +139,7 @@ function descobrirMovimento(
 }
 
 function quemAndou({ resultado, equipeDaVez }: FimDaRodada): number | null {
-  if (resultado.tipo === 'acerto') return equipeDaVez;
+  if (resultado.tipo === 'acerto' || resultado.tipo === 'solo') return equipeDaVez;
   if (resultado.tipo === 'roubo') return resultado.equipe;
   return null;
 }

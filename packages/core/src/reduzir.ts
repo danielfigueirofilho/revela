@@ -102,17 +102,30 @@ export type Estado =
       casasEspeciais: readonly CasaEspecial[];
       /** Presente só quando alguma equipe foi pulada para chegar a esta rodada. */
       perderamAVez?: number[];
+      anteriores?: Passo[];
     }
+  | ({
+      /**
+       * A equipe da vez trocou o palpite por uma busca de 60 segundos numa Bíblia física.
+       * O cronômetro fica no app; o reducer só recebe o resultado (`resultadoDoSoloScripturas`).
+       */
+      fase: 'soloScripturas';
+      /** A dica em que a equipe invocou o Solo Scripturas, de 5 a 9. */
+      dica: number;
+      anteriores?: Passo[];
+    } & DadosDaRodada)
   | ({
       /**
        * A equipe da vez não acertou e as equipes que podem roubar dão um palpite
        * (ver `equipesQuePodemRoubar`). A equipe leitora registra quem roubou, ou ninguém.
        */
       fase: 'roubo';
+      anteriores?: Passo[];
     } & DadosDaRodada)
   | ({
       /** Os palpites (e o roubo, se houve) acabaram, mas ninguém andou ainda. */
       fase: 'fimDosPalpites';
+      anteriores?: Passo[];
     } & RodadaEncerrada)
   | ({
       /** Todos veem a resposta, os outros nomes, as 10 dicas e a referência. O peão ainda não andou. */
@@ -124,6 +137,18 @@ export type Estado =
       /** Presente só quando o peão que andou parou numa casa especial. */
       efeitoPendente?: EfeitoPendente;
     } & RodadaEncerrada);
+
+/**
+ * Uma fase dos palpites guardada para o `desfazer`: só o que muda de uma ação para outra.
+ * O resto (`DadosDaRodada`) não muda até a revelação, então não precisa ser repetido.
+ * `anteriores` é a pilha desses passos, do começo da rodada até o estado atual
+ * (ausente no começo da rodada). Ela fica no estado para sobreviver à partida salva
+ * e é descartada na revelação.
+ */
+export type Passo =
+  | { fase: 'rodada'; dica: number; perderamAVez?: number[] }
+  | { fase: 'soloScripturas'; dica: number }
+  | { fase: 'roubo' };
 
 /** O que toda fase depois da preparação guarda: as equipes, quem joga a rodada e a carta. */
 export interface DadosDaRodada {
@@ -142,6 +167,8 @@ export interface RodadaEncerrada extends DadosDaRodada {
 
 export type Resultado =
   | { tipo: 'acerto'; dica: number; casas: number }
+  /** A equipe da vez achou a resposta no Solo Scripturas, invocado na dica `dica`. */
+  | { tipo: 'solo'; dica: number; casas: number }
   /** Uma equipe que podia roubar acertou primeiro. `equipe` é o índice dela em `equipes`. */
   | { tipo: 'roubo'; equipe: number; casas: number }
   /** Ninguém acertou: nem a equipe da vez, nem no roubo (ou o roubo empatou). */
@@ -169,6 +196,10 @@ export type Acao =
     }
   | { tipo: 'proximaDica' }
   | { tipo: 'acertou' }
+  /** A equipe da vez troca o palpite da dica atual pela busca na Bíblia. Só da dica 5 à 9. */
+  | { tipo: 'invocarSoloScripturas' }
+  /** A equipe leitora registra como terminou a busca do Solo Scripturas. */
+  | { tipo: 'resultadoDoSoloScripturas'; resultado: ResultadoDoSolo }
   /** Mostra a carta inteira a todas as equipes. Só depois dos palpites. */
   | { tipo: 'revelar' }
   /** Aplica o resultado da rodada ao tabuleiro. Só depois da revelação. */
@@ -184,11 +215,78 @@ export type Acao =
    */
   | { tipo: 'registrarRoubo'; equipe: number | null }
   /** Aplica o efeito da casa especial em que o peão parou. Só no fim da rodada. */
-  | { tipo: 'aplicarCasa' };
+  | { tipo: 'aplicarCasa' }
+  /**
+   * Volta a última ação dos palpites da rodada atual (próxima dica, acertou, invocar ou
+   * resultado do Solo Scripturas, registrar roubo). Pode ser repetida até o começo da rodada.
+   * Depois da revelação não há o que desfazer.
+   */
+  | { tipo: 'desfazer' };
+
+/** Como terminou o Solo Scripturas: achou a resposta, errou, ou os 60 segundos acabaram. */
+export type ResultadoDoSolo = 'acertou' | 'errou' | 'tempoEsgotado';
 
 export const estadoInicial: Estado = { fase: 'preparacao' };
 
 export function reduzir(estado: Estado, acao: Acao): Estado {
+  if (acao.tipo === 'desfazer') return desfazer(estado);
+  const novo = aplicarAcao(estado, acao);
+  // Toda ação que muda uma fase dos palpites empilha o passo de onde ela saiu.
+  if (novo === estado || !emPalpites(estado) || !emPalpites(novo)) return novo;
+  return { ...novo, anteriores: [...(estado.anteriores ?? []), passoDe(estado)] };
+}
+
+type EmPalpites = Extract<
+  Estado,
+  { fase: 'rodada' | 'soloScripturas' | 'roubo' | 'fimDosPalpites' }
+>;
+
+function emPalpites(estado: Estado): estado is EmPalpites {
+  return (
+    estado.fase === 'rodada' ||
+    estado.fase === 'soloScripturas' ||
+    estado.fase === 'roubo' ||
+    estado.fase === 'fimDosPalpites'
+  );
+}
+
+/** O que o `desfazer` precisa guardar de uma fase dos palpites para voltar a ela. */
+function passoDe(estado: EmPalpites): Passo {
+  switch (estado.fase) {
+    case 'rodada':
+      return {
+        fase: 'rodada',
+        dica: estado.dica,
+        ...(estado.perderamAVez && { perderamAVez: estado.perderamAVez }),
+      };
+    case 'soloScripturas':
+      return { fase: 'soloScripturas', dica: estado.dica };
+    case 'roubo':
+      return { fase: 'roubo' };
+    case 'fimDosPalpites':
+      // Nenhuma ação dos palpites sai de `fimDosPalpites`: só `revelar`, que descarta a pilha.
+      throw new Error('fimDosPalpites não é desfeito para si mesmo');
+  }
+}
+
+function desfazer(estado: Estado): Estado {
+  if (!emPalpites(estado) || !estado.anteriores?.length) return estado;
+  const passo = estado.anteriores.at(-1) as Passo;
+  const anteriores = estado.anteriores.slice(0, -1);
+  const { equipes, equipeDaVez, equipeLeitora, baralho, carta, casasEspeciais } = estado;
+  return {
+    equipes,
+    equipeDaVez,
+    equipeLeitora,
+    baralho,
+    carta,
+    casasEspeciais,
+    ...passo,
+    ...(anteriores.length > 0 && { anteriores }),
+  };
+}
+
+function aplicarAcao(estado: Estado, acao: Exclude<Acao, { tipo: 'desfazer' }>): Estado {
   switch (acao.tipo) {
     case 'iniciarPartida': {
       if (!equipesValidas(acao.equipes)) return estado;
@@ -251,9 +349,13 @@ export function reduzir(estado: Estado, acao: Acao): Estado {
       });
     }
 
-    case 'revelar':
+    case 'revelar': {
       if (estado.fase !== 'fimDosPalpites') return estado;
-      return { ...estado, fase: 'revelacao' };
+      // Depois da revelação não dá mais para desfazer: a pilha da rodada é descartada.
+      const revelada: Estado = { ...estado, fase: 'revelacao' };
+      delete (revelada as { anteriores?: Passo[] }).anteriores;
+      return revelada;
+    }
 
     case 'moverPeao': {
       if (estado.fase !== 'revelacao') return estado;
@@ -271,6 +373,30 @@ export function reduzir(estado: Estado, acao: Acao): Estado {
       // Dica 1 vale 10 casas, dica 10 vale 1. O peão só anda depois da revelação.
       const casas = TOTAL_DE_DICAS + 1 - estado.dica;
       return encerrarPalpites(estado, { tipo: 'acerto', dica: estado.dica, casas });
+    }
+
+    case 'invocarSoloScripturas': {
+      if (!soloScripturasDisponivel(estado)) return estado;
+      const { equipes, equipeDaVez, equipeLeitora, baralho, carta, casasEspeciais, dica } = estado;
+      return {
+        fase: 'soloScripturas',
+        equipes,
+        equipeDaVez,
+        equipeLeitora,
+        baralho,
+        carta,
+        casasEspeciais,
+        dica,
+      };
+    }
+
+    case 'resultadoDoSoloScripturas': {
+      if (estado.fase !== 'soloScripturas') return estado;
+      // Errar ou deixar o tempo acabar perde a vez nesta rodada: o roubo abre para as outras equipes.
+      if (acao.resultado !== 'acertou') return abrirRoubo(estado);
+      // Vale uma casa a menos que um acerto de memória na mesma dica: dica 5 = 5 casas, dica 9 = 1.
+      const casas = TOTAL_DE_DICAS - estado.dica;
+      return encerrarPalpites(estado, { tipo: 'solo', dica: estado.dica, casas });
     }
 
     case 'aplicarCasa': {
@@ -292,6 +418,24 @@ export function reduzir(estado: Estado, acao: Acao): Estado {
       return aplicado;
     }
   }
+}
+
+/** A primeira e a última dica em que a equipe da vez pode invocar o Solo Scripturas. */
+export const PRIMEIRA_DICA_DO_SOLO = 5;
+export const ULTIMA_DICA_DO_SOLO = 9;
+
+/**
+ * Se a equipe da vez pode trocar o palpite pelo Solo Scripturas: só durante os palpites,
+ * da dica 5 à 9. Na dica 10 ele valeria 0 casas.
+ */
+export function soloScripturasDisponivel(
+  estado: Estado,
+): estado is Extract<Estado, { fase: 'rodada' }> {
+  return (
+    estado.fase === 'rodada' &&
+    estado.dica >= PRIMEIRA_DICA_DO_SOLO &&
+    estado.dica <= ULTIMA_DICA_DO_SOLO
+  );
 }
 
 /**
@@ -372,7 +516,7 @@ function moverPeoes(rodada: RodadaEncerrada): Equipe[] {
 
 /** Índice da equipe que anda com o resultado da rodada: a da vez, se acertou, ou a que roubou. */
 function quemAnda({ equipeDaVez, resultado }: RodadaEncerrada): number | undefined {
-  if (resultado.tipo === 'acerto') return equipeDaVez;
+  if (resultado.tipo === 'acerto' || resultado.tipo === 'solo') return equipeDaVez;
   if (resultado.tipo === 'roubo') return resultado.equipe;
   return undefined;
 }

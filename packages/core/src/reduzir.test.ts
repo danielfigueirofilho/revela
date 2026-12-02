@@ -3,8 +3,10 @@ import {
   equipesQuePodemRoubar,
   estadoInicial,
   reduzir,
+  soloScripturasDisponivel,
   type Acao,
   type Carta,
+  type CasaEspecial,
   type Categoria,
   type Estado,
   type Historico,
@@ -614,6 +616,124 @@ describe('roubo', () => {
   });
 });
 
+describe('Solo Scripturas', () => {
+  it('na dica 5, a equipe da vez troca o palpite pela busca na Bíblia', () => {
+    expect(aplicar(iniciar, ...errarDicas(4), { tipo: 'invocarSoloScripturas' })).toMatchObject({
+      fase: 'soloScripturas',
+      equipeDaVez: 0,
+      equipeLeitora: 1,
+      dica: 5,
+    });
+  });
+
+  it.each([1, 4, 10])('não está disponível na dica %i', (dica) => {
+    const rodada = aplicar(iniciar, ...errarDicas(dica - 1));
+
+    expect(soloScripturasDisponivel(rodada)).toBe(false);
+    expect(reduzir(rodada, { tipo: 'invocarSoloScripturas' })).toEqual(rodada);
+  });
+
+  it.each([5, 7, 9])('está disponível na dica %i', (dica) => {
+    expect(soloScripturasDisponivel(aplicar(iniciar, ...errarDicas(dica - 1)))).toBe(true);
+  });
+
+  it.each([
+    { dica: 5, casas: 5 },
+    { dica: 6, casas: 4 },
+    { dica: 9, casas: 1 },
+  ])('acertar na dica $dica anda $casas casas, só depois da revelação', ({ dica, casas: anda }) => {
+    const acertou = aplicar(
+      iniciar,
+      ...errarDicas(dica - 1),
+      { tipo: 'invocarSoloScripturas' },
+      { tipo: 'resultadoDoSoloScripturas', resultado: 'acertou' },
+    );
+
+    expect(acertou).toMatchObject({
+      fase: 'fimDosPalpites',
+      resultado: { tipo: 'solo', dica, casas: anda },
+    });
+    expect(casas(acertou)).toEqual([0, 0]);
+    expect(casas(revelarEMover.reduce(reduzir, acertou))).toEqual([anda, 0]);
+  });
+
+  describe.each(['errou', 'tempoEsgotado'] as const)('quando o Solo termina em %s', (resultado) => {
+    const quatro: Acao = {
+      ...iniciar,
+      equipes: [{ cor: 'azul' }, { cor: 'vermelha' }, { cor: 'verde' }, { cor: 'amarela' }],
+    };
+    const falhar: Acao[] = [
+      ...errarDicas(6),
+      { tipo: 'invocarSoloScripturas' },
+      { tipo: 'resultadoDoSoloScripturas', resultado },
+    ];
+
+    it('com 4 equipes, abre o roubo para as que não são a da vez nem a leitora', () => {
+      const estado = aplicar(quatro, ...falhar);
+
+      expect(estado).toMatchObject({ fase: 'roubo', equipeDaVez: 0, equipeLeitora: 1 });
+      expect(equipesQuePodemRoubar(emRoubo(estado))).toEqual([2, 3]);
+      expect(
+        casas(aplicar(quatro, ...falhar, { tipo: 'registrarRoubo', equipe: 2 }, ...revelarEMover)),
+      ).toEqual([0, 0, 3, 0]);
+    });
+
+    it('com 2 equipes, vai direto para a revelação e ninguém anda', () => {
+      const estado = aplicar(iniciar, ...falhar);
+
+      expect(estado).toMatchObject({ fase: 'fimDosPalpites', resultado: { tipo: 'semAcerto' } });
+      expect(casas(revelarEMover.reduce(reduzir, estado))).toEqual([0, 0]);
+    });
+  });
+
+  it('só vale uma vez por rodada: durante a busca, só o resultado do Solo conta', () => {
+    const solo = aplicar(iniciar, ...errarDicas(4), { tipo: 'invocarSoloScripturas' });
+
+    expect(soloScripturasDisponivel(solo)).toBe(false);
+    for (const acao of [
+      { tipo: 'invocarSoloScripturas' },
+      { tipo: 'proximaDica' },
+      { tipo: 'acertou' },
+      { tipo: 'revelar' },
+      { tipo: 'moverPeao' },
+      { tipo: 'proximaRodada' },
+      { tipo: 'registrarRoubo', equipe: null },
+    ] as const) {
+      expect(reduzir(solo, acao)).toEqual(solo);
+    }
+  });
+
+  it('fora do Solo, o resultado do Solo é ignorado', () => {
+    const rodada = aplicar(iniciar, ...errarDicas(4));
+
+    expect(reduzir(rodada, { tipo: 'resultadoDoSoloScripturas', resultado: 'acertou' })).toEqual(
+      rodada,
+    );
+  });
+
+  it('o peão que anda pelo Solo para na casa especial e o efeito fica pendente', () => {
+    const casaEspecial: CasaEspecial = {
+      id: 'mara',
+      casa: 5,
+      efeito: { tipo: 'volte', casas: 2 },
+      frase: 'Águas amargas.',
+      referencia: 'Êx 15:23',
+    };
+    const estado = aplicar(
+      { ...iniciar, casasEspeciais: [casaEspecial] },
+      ...errarDicas(4),
+      { tipo: 'invocarSoloScripturas' },
+      { tipo: 'resultadoDoSoloScripturas', resultado: 'acertou' },
+      ...revelarEMover,
+    );
+
+    expect(estado).toMatchObject({
+      fase: 'fimDaRodada',
+      efeitoPendente: { equipe: 0, casaEspecial },
+    });
+  });
+});
+
 describe('histórico de aparições', () => {
   const pessoas = [
     criarCarta('pedro', 'pessoa'),
@@ -696,5 +816,115 @@ describe('histórico de aparições', () => {
       if (estado.fase !== 'rodada') throw new Error('a rodada não começou');
       expect(estado.carta.id).not.toBe('pedro');
     }
+  });
+});
+
+describe('desfazer', () => {
+  const tres: Acao = {
+    ...iniciar,
+    equipes: [{ cor: 'azul' }, { cor: 'vermelha' }, { cor: 'verde' }],
+  };
+
+  it('desfazer o "Errou, próxima dica" volta à dica anterior', () => {
+    const naDica3 = aplicar(iniciar, ...errarDicas(2));
+    const naDica4 = reduzir(naDica3, { tipo: 'proximaDica' });
+
+    expect(reduzir(naDica4, { tipo: 'desfazer' })).toEqual(naDica3);
+  });
+
+  it('desfazer o "Acertou!" volta à dica em que a equipe estava, sem resultado', () => {
+    const naDica3 = aplicar(iniciar, ...errarDicas(2));
+    const acertou = reduzir(naDica3, { tipo: 'acertou' });
+
+    expect(acertou.fase).toBe('fimDosPalpites');
+    expect(reduzir(acertou, { tipo: 'desfazer' })).toEqual(naDica3);
+  });
+
+  it('desfazer o invocar do Solo Scripturas volta à mesma dica', () => {
+    const naDica6 = aplicar(iniciar, ...errarDicas(5));
+    const solo = reduzir(naDica6, { tipo: 'invocarSoloScripturas' });
+
+    expect(solo.fase).toBe('soloScripturas');
+    expect(reduzir(solo, { tipo: 'desfazer' })).toEqual(naDica6);
+  });
+
+  it.each(['acertou', 'errou', 'tempoEsgotado'] as const)(
+    'desfazer o resultado "%s" do Solo Scripturas volta à busca na Bíblia',
+    (resultado) => {
+      const solo = aplicar(tres, ...errarDicas(5), { tipo: 'invocarSoloScripturas' });
+      const depois = reduzir(solo, { tipo: 'resultadoDoSoloScripturas', resultado });
+
+      expect(depois.fase).not.toBe('soloScripturas');
+      expect(reduzir(depois, { tipo: 'desfazer' })).toEqual(solo);
+    },
+  );
+
+  it.each([2, null])('desfazer o roubo registrado (%s) volta ao roubo', (equipe) => {
+    const roubo = aplicar(tres, ...errarDicas(10));
+    const registrado = reduzir(roubo, { tipo: 'registrarRoubo', equipe });
+
+    expect(registrado.fase).toBe('fimDosPalpites');
+    expect(reduzir(registrado, { tipo: 'desfazer' })).toEqual(roubo);
+  });
+
+  it('desfazer o erro na dica 10 fecha o roubo e volta à dica 10', () => {
+    const naDica10 = aplicar(tres, ...errarDicas(9));
+    const roubo = reduzir(naDica10, { tipo: 'proximaDica' });
+
+    expect(roubo.fase).toBe('roubo');
+    expect(reduzir(roubo, { tipo: 'desfazer' })).toEqual(naDica10);
+  });
+
+  it('desfaz uma ação de cada vez, várias vezes seguidas, até o começo da rodada', () => {
+    const inicio = aplicar(tres);
+    const acoes: Acao[] = [
+      ...errarDicas(5),
+      { tipo: 'invocarSoloScripturas' },
+      { tipo: 'resultadoDoSoloScripturas', resultado: 'errou' },
+      { tipo: 'registrarRoubo', equipe: 2 },
+    ];
+    const caminho = acoes.reduce<Estado[]>(
+      (estados, acao) => [...estados, reduzir(estados.at(-1)!, acao)],
+      [inicio],
+    );
+
+    let estado = caminho.at(-1)!;
+    for (const anterior of caminho.slice(0, -1).reverse()) {
+      estado = reduzir(estado, { tipo: 'desfazer' });
+      expect(estado).toEqual(anterior);
+    }
+    expect(estado).toEqual(inicio);
+  });
+
+  it('no começo da rodada não há o que desfazer', () => {
+    const inicio = aplicar(iniciar);
+
+    expect(reduzir(inicio, { tipo: 'desfazer' })).toEqual(inicio);
+  });
+
+  it('uma ação ignorada não entra no que se desfaz', () => {
+    const naDica3 = aplicar(iniciar, ...errarDicas(2));
+    const ignorada = reduzir(naDica3, { tipo: 'invocarSoloScripturas' });
+
+    expect(reduzir(ignorada, { tipo: 'desfazer' })).toEqual(aplicar(iniciar, ...errarDicas(1)));
+  });
+
+  it('depois da revelação não dá mais para desfazer', () => {
+    const revelada = aplicar(iniciar, ...errarDicas(3), { tipo: 'acertou' }, { tipo: 'revelar' });
+
+    expect(revelada.fase).toBe('revelacao');
+    expect(revelada).not.toHaveProperty('anteriores');
+    expect(reduzir(revelada, { tipo: 'desfazer' })).toEqual(revelada);
+    const movida = reduzir(revelada, { tipo: 'moverPeao' });
+    expect(reduzir(movida, { tipo: 'desfazer' })).toEqual(movida);
+  });
+
+  it('a rodada seguinte começa sem nada para desfazer', () => {
+    const seguinte = aplicar(iniciar, ...errarDicas(3), { tipo: 'acertou' }, ...revelarEMover, {
+      tipo: 'proximaRodada',
+    });
+
+    expect(seguinte.fase).toBe('rodada');
+    expect(reduzir(seguinte, { tipo: 'desfazer' })).toEqual(seguinte);
   });
 });

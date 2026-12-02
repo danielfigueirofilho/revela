@@ -39,6 +39,7 @@ export default function RootLayout() {
         <Stack.Screen name="equipes" options={{ title: 'Equipes' }} />
         <Stack.Screen name="passe" options={{ title: 'Passe o celular' }} />
         <Stack.Screen name="dica" options={{ title: 'Dica' }} />
+        <Stack.Screen name="solo" options={{ title: 'Solo Scripturas' }} />
         <Stack.Screen name="roubo" options={{ title: 'Roubo' }} />
         <Stack.Screen name="revelacao" options={{ title: 'Revelação' }} />
         <Stack.Screen name="tabuleiro" options={{ headerShown: false }} />

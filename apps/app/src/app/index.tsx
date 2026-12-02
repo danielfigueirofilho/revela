@@ -31,6 +31,8 @@ export default function Inicio() {
     esquecerCasas();
     // No meio da rodada, volta para a tela de passar o celular, que leva à dica atual.
     if (fase === 'rodada') router.replace('/passe');
+    // No Solo Scripturas, o cronômetro recomeça.
+    if (fase === 'soloScripturas') router.replace('/solo');
     // Depois dos palpites, volta para a revelação.
     if (fase === 'roubo') router.replace('/roubo');
     if (fase === 'fimDosPalpites' || fase === 'revelacao') router.replace('/revelacao');

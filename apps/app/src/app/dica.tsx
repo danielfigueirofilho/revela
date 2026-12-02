@@ -1,8 +1,9 @@
-import { TOTAL_DE_DICAS } from '@revela/core';
+import { soloScripturasDisponivel, TOTAL_DE_DICAS } from '@revela/core';
 import { Redirect } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 import { Botao } from '../partida/Botao';
 import { Conferir } from '../partida/Conferir';
+import { Desfazer } from '../partida/Desfazer';
 import { usePartida } from '../partida/usePartida';
 
 /**
@@ -13,6 +14,7 @@ export default function Dica() {
   const estado = usePartida((p) => p.estado);
   const despachar = usePartida((p) => p.despachar);
 
+  if (estado.fase === 'soloScripturas') return <Redirect href="/solo" />;
   if (estado.fase === 'roubo') return <Redirect href="/roubo" />;
   if (estado.fase === 'fimDosPalpites') return <Redirect href="/revelacao" />;
   if (estado.fase !== 'rodada') return <Redirect href="/" />;
@@ -21,6 +23,7 @@ export default function Dica() {
 
   return (
     <View style={styles.tela}>
+      <Desfazer />
       <Text style={styles.contexto}>{equipeDaVez} responde</Text>
       <Text style={styles.numero}>
         Dica {estado.dica} de {TOTAL_DE_DICAS}
@@ -38,6 +41,13 @@ export default function Dica() {
           onPress={() => despachar({ tipo: 'proximaDica' })}
         />
         <Botao titulo="Acertou!" onPress={() => despachar({ tipo: 'acertou' })} />
+        {soloScripturasDisponivel(estado) && (
+          <Botao
+            titulo="Solo Scripturas (60 s na Bíblia)"
+            variante="secundario"
+            onPress={() => despachar({ tipo: 'invocarSoloScripturas' })}
+          />
+        )}
       </View>
     </View>
   );
@@ -47,6 +57,7 @@ const styles = StyleSheet.create({
   tela: {
     flex: 1,
     padding: 24,
+    paddingTop: 80,
     gap: 16,
   },
   contexto: {

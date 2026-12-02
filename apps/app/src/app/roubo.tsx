@@ -3,6 +3,7 @@ import { Redirect, router } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 import { Botao } from '../partida/Botao';
 import { Conferir } from '../partida/Conferir';
+import { Desfazer } from '../partida/Desfazer';
 import { usePartida } from '../partida/usePartida';
 
 /**
@@ -16,6 +17,9 @@ export default function Roubo() {
   const despachar = usePartida((p) => p.despachar);
 
   if (estado.fase === 'fimDosPalpites') return <Redirect href="/revelacao" />;
+  // Desfazer o que abriu o roubo volta à dica 10 ou ao Solo Scripturas.
+  if (estado.fase === 'rodada') return <Redirect href="/dica" />;
+  if (estado.fase === 'soloScripturas') return <Redirect href="/solo" />;
   if (estado.fase !== 'roubo') return <Redirect href="/" />;
 
   const nome = (i: number) => estado.equipes[i]?.nome ?? '';
@@ -28,6 +32,7 @@ export default function Roubo() {
 
   return (
     <View style={styles.tela}>
+      <Desfazer />
       <Text style={styles.titulo}>Roubo!</Text>
       <Text style={styles.contexto}>{nome(estado.equipeDaVez)} não acertou.</Text>
       <Text style={styles.instrucao}>
