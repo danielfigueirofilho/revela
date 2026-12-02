@@ -8,6 +8,7 @@
   },
   "scripts": {
     "lint": "eslint .",
+    "build": "node src/validar.ts",
     "typecheck": "tsc",
     "test": "vitest run"
   },
