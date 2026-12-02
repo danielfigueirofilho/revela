@@ -43,6 +43,8 @@ export interface Equipe {
   nome: string;
   cor: Cor;
   casa: number;
+  /** A equipe parou numa casa "Perca a vez" e vai ser pulada na próxima vez que lhe caberia jogar. */
+  perdeAVez?: boolean;
 }
 
 /** Uma equipe como o organizador a prepara: a cor e, se quiser, um nome editado. */
@@ -85,6 +87,8 @@ export type Estado =
       /** Número da dica atual, de 1 a 10. */
       dica: number;
       casasEspeciais: readonly CasaEspecial[];
+      /** Presente só quando alguma equipe foi pulada para chegar a esta rodada. */
+      perderamAVez?: number[];
     }
   | {
       fase: 'fimDaRodada';
@@ -130,24 +134,33 @@ export function reduzir(estado: Estado, acao: Acao): Estado {
           cor,
           casa: 0,
         })),
-        ...vezDa(0, acao.equipes.length),
+        ...vezDa(0, acao.equipes.length, () => false),
         carta: acao.carta,
         dica: 1,
         casasEspeciais: acao.casasEspeciais,
       };
 
-    case 'proximaRodada':
+    case 'proximaRodada': {
       if (estado.fase !== 'fimDaRodada' || estado.efeitoPendente) return estado;
       if (equipeVencedora(estado) !== null) return estado;
-      // A ordem das equipes não muda: a vez passa para a seguinte.
+      // A ordem das equipes não muda: a vez passa para a seguinte que não perdeu a vez.
+      const perdeu = (i: number) => estado.equipes[i]?.perdeAVez === true;
+      const vez = vezDa(estado.equipeDaVez + 1, estado.equipes.length, perdeu);
       return {
         fase: 'rodada',
-        equipes: estado.equipes,
-        ...vezDa(estado.equipeDaVez + 1, estado.equipes.length),
+        // Quem foi pulado já cumpriu a vez perdida.
+        equipes: estado.equipes.map((equipe, i) => {
+          if (!vez.perderamAVez?.includes(i)) return equipe;
+          const cumprida = { ...equipe };
+          delete cumprida.perdeAVez;
+          return cumprida;
+        }),
+        ...vez,
         carta: acao.carta,
         dica: 1,
         casasEspeciais: estado.casasEspeciais,
       };
+    }
 
     case 'proximaDica':
       if (estado.fase !== 'rodada') return estado;
@@ -179,7 +192,11 @@ export function reduzir(estado: Estado, acao: Acao): Estado {
         ...estado,
         equipes: estado.equipes.map((equipe, i) =>
           i === quem
-            ? { ...equipe, casa: destinoDoEfeito(casaEspecial.casa, casaEspecial.efeito) }
+            ? {
+                ...equipe,
+                casa: destinoDoEfeito(casaEspecial.casa, casaEspecial.efeito),
+                ...(casaEspecial.efeito.tipo === 'percaAVez' && { perdeAVez: true }),
+              }
             : equipe,
         ),
       };
@@ -236,8 +253,21 @@ function encerrarRodada(
   };
 }
 
-/** A equipe da vez (dada pela posição na ordem, com volta) e a leitora, a seguinte a ela. */
-function vezDa(posicao: number, quantasEquipes: number) {
-  const equipeDaVez = posicao % quantasEquipes;
-  return { equipeDaVez, equipeLeitora: (equipeDaVez + 1) % quantasEquipes };
+/**
+ * A equipe da vez (dada pela posição na ordem, com volta, pulando quem perdeu a vez) e a
+ * leitora, sempre a seguinte à equipe que realmente joga, mesmo que esta tenha perdido a vez.
+ */
+function vezDa(posicao: number, quantasEquipes: number, perdeuAVez: (equipe: number) => boolean) {
+  const perderamAVez: number[] = [];
+  let equipeDaVez = posicao % quantasEquipes;
+  // Cada equipe é pulada no máximo uma vez, então a busca sempre termina.
+  while (perdeuAVez(equipeDaVez) && !perderamAVez.includes(equipeDaVez)) {
+    perderamAVez.push(equipeDaVez);
+    equipeDaVez = (equipeDaVez + 1) % quantasEquipes;
+  }
+  return {
+    equipeDaVez,
+    equipeLeitora: (equipeDaVez + 1) % quantasEquipes,
+    ...(perderamAVez.length > 0 && { perderamAVez }),
+  };
 }

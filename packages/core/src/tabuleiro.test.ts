@@ -161,3 +161,78 @@ describe('casa 50 e vitória', () => {
     expect(reduzir(vitoria, { tipo: 'proximaRodada', carta })).toEqual(vitoria);
   });
 });
+
+describe('perder a vez', () => {
+  const mara: CasaEspecial = {
+    id: 'mara',
+    casa: 10,
+    efeito: { tipo: 'percaAVez' },
+    frase: 'As águas de Mara são amargas.',
+    referencia: 'Êx 15.22-25',
+  };
+
+  const errarTodas: Acao[] = Array.from({ length: 10 }, () => ({ tipo: 'proximaDica' }));
+
+  /**
+   * Joga uma rodada por item: `'cai'` acerta na dica 1 e para em Mara (casa 10),
+   * `'erra'` passa as 10 dicas sem acerto. Anota a equipe da vez e a leitora de cada rodada.
+   */
+  function jogar(quantasEquipes: number, rodadas: ('cai' | 'erra')[]) {
+    let estado = aplicar(iniciar([mara], quantasEquipes));
+    const vezes: [number, number][] = [];
+    for (const rodada of rodadas) {
+      if (estado.fase !== 'rodada') throw new Error(`fase inesperada: ${estado.fase}`);
+      vezes.push([estado.equipeDaVez, estado.equipeLeitora]);
+      if (rodada === 'cai') {
+        estado = [...acertarAndando(10), { tipo: 'aplicarCasa' } as const].reduce(reduzir, estado);
+      } else {
+        estado = errarTodas.reduce(reduzir, estado);
+      }
+      estado = reduzir(estado, { tipo: 'proximaRodada', carta });
+    }
+    return { vezes, estado };
+  }
+
+  it('"Perca a vez" não move o peão', () => {
+    const estado = aplicar(iniciar([mara]), ...acertarAndando(10), { tipo: 'aplicarCasa' });
+
+    expect(estado).toHaveProperty('equipes.0.casa', 10);
+  });
+
+  it('com 2 equipes, a outra joga duas vezes seguidas e a que perdeu a vez segue leitora', () => {
+    const { vezes } = jogar(2, ['cai', 'erra', 'erra', 'erra', 'erra']);
+
+    expect(vezes).toEqual([
+      [0, 1],
+      [1, 0],
+      [1, 0],
+      [0, 1],
+      [1, 0],
+    ]);
+  });
+
+  it('com 3 equipes, a que perdeu a vez ainda é leitora antes de ser pulada', () => {
+    const { vezes } = jogar(3, ['erra', 'cai', 'erra', 'erra', 'erra', 'erra']);
+
+    expect(vezes).toEqual([
+      [0, 1],
+      [1, 2],
+      [2, 0],
+      [0, 1], // a equipe 1 perdeu a vez, mas é a leitora da equipe 0
+      [2, 0], // a equipe 1 é pulada: joga a 2, e a leitora é a seguinte a ela
+      [0, 1],
+    ]);
+  });
+
+  it('a rodada seguinte informa quem perdeu a vez', () => {
+    const { estado } = jogar(2, ['cai', 'erra']);
+
+    expect(estado).toMatchObject({ fase: 'rodada', equipeDaVez: 1, perderamAVez: [0] });
+  });
+
+  it('a vez perdida é cumprida uma só vez', () => {
+    const { vezes } = jogar(4, ['cai', 'erra', 'erra', 'erra', 'erra', 'erra', 'erra']);
+
+    expect(vezes.map(([daVez]) => daVez)).toEqual([0, 1, 2, 3, 1, 2, 3]);
+  });
+});
