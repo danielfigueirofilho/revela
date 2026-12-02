@@ -1,0 +1,158 @@
+[
+  {
+    "id": "sansao",
+    "categoria": "pessoa",
+    "resposta": "Sansão",
+    "referencia": "Jz 13–16",
+    "dicas": [
+      "Antes de eu nascer, um anjo visitou minha mãe.",
+      "Fui separado para Deus por um voto que começou antes do meu nascimento.",
+      "Julguei Israel por vinte anos.",
+      "Propus um enigma num banquete de casamento.",
+      "Soltei raposas com tochas nas plantações dos filisteus.",
+      "Derrotei mil homens com uma queixada de jumento.",
+      "Arranquei as portas da cidade de Gaza.",
+      "Fui traído por Dalila.",
+      "Minha força estava ligada ao meu cabelo.",
+      "Derrubei as colunas do templo de Dagom."
+    ],
+    "revisada": true
+  },
+  {
+    "id": "rute",
+    "categoria": "pessoa",
+    "resposta": "Rute",
+    "referencia": "Rt 1–4",
+    "dicas": [
+      "Vivi no tempo em que os juízes governavam Israel.",
+      "Fiquei viúva ainda jovem, sem ter tido filhos.",
+      "Meu primeiro marido se chamava Malom.",
+      "Minha cunhada Orfa voltou para o seu povo, mas eu fiquei.",
+      "Nasci em Moabe, fora do povo de Israel.",
+      "Cheguei a Belém com minha sogra no começo da colheita da cevada.",
+      "Recolhi as espigas que os segadores deixavam para trás no campo.",
+      "Fui bisavó do rei Davi.",
+      "Jurei nunca abandonar minha sogra Noemi.",
+      "Casei-me com Boaz, e um livro da Bíblia leva o meu nome."
+    ],
+    "revisada": true
+  },
+  {
+    "id": "monte-sinai",
+    "categoria": "lugar",
+    "resposta": "Monte Sinai",
+    "outrosNomes": ["Horebe"],
+    "referencia": "Êx 19–20",
+    "dicas": [
+      "Elias chegou até mim depois de caminhar quarenta dias e quarenta noites, fugindo de Jezabel.",
+      "Moisés pastoreava as ovelhas do sogro quando chegou até mim pela primeira vez.",
+      "Foi em mim que Deus falou com Moisés de dentro de uma sarça que ardia sem se queimar.",
+      "Israel acampou diante de mim por quase um ano depois de sair do Egito.",
+      "Ninguém do povo podia me tocar, nem mesmo os animais, sob pena de morte.",
+      "Trovões, relâmpagos, fumaça e um forte som de trombeta tomaram conta de mim.",
+      "Moisés ficou em mim quarenta dias e quarenta noites.",
+      "Enquanto Moisés estava em mim, o povo lá embaixo fez um bezerro de ouro.",
+      "Moisés desceu de mim com o rosto brilhando.",
+      "Foi em mim que Deus entregou a Moisés as tábuas com os Dez Mandamentos."
+    ],
+    "revisada": true
+  },
+  {
+    "id": "jerico",
+    "categoria": "lugar",
+    "resposta": "Jericó",
+    "referencia": "Js 6",
+    "dicas": [
+      "Hiel, de Betel, me reconstruiu, e isso lhe custou o filho mais velho e o mais novo.",
+      "Eliseu curou as águas da minha fonte jogando sal nela.",
+      "Fui chamada de cidade das palmeiras.",
+      "Jesus curou o cego Bartimeu quando saía de mim.",
+      "Zaqueu subiu numa árvore para ver Jesus passar por mim.",
+      "Fui a primeira cidade que Israel conquistou depois de atravessar o Jordão.",
+      "Dois espias se esconderam em mim, na casa de Raabe.",
+      "Os sacerdotes levaram a arca ao meu redor, tocando trombetas.",
+      "Israel marchou ao meu redor uma vez por dia durante seis dias, e sete vezes no sétimo.",
+      "Minhas muralhas desabaram quando o povo gritou."
+    ],
+    "revisada": true
+  },
+  {
+    "id": "arca-da-alianca",
+    "categoria": "coisa",
+    "resposta": "Arca da Aliança",
+    "outrosNomes": ["Arca do Testemunho", "Arca do Concerto"],
+    "referencia": "Êx 25.10-22",
+    "dicas": [
+      "Fui feita de madeira de acácia, coberta de ouro por dentro e por fora.",
+      "Eu media dois côvados e meio de comprimento e um côvado e meio de largura.",
+      "Bezalel foi quem me construiu.",
+      "Eu era carregada com varas que passavam por argolas de ouro e nunca deviam ser tiradas.",
+      "Os filisteus me tomaram, e a estátua de Dagom caiu diante de mim.",
+      "Uzá morreu ao estender a mão para me segurar.",
+      "Davi dançou com todas as forças quando fui levada para Jerusalém.",
+      "Sobre a minha tampa ficavam dois querubins de ouro, um de frente para o outro.",
+      "Eu ficava no Santo dos Santos, atrás do véu do tabernáculo.",
+      "Guardei as tábuas dos Dez Mandamentos."
+    ],
+    "revisada": true
+  },
+  {
+    "id": "mana",
+    "categoria": "coisa",
+    "resposta": "Maná",
+    "referencia": "Êx 16",
+    "dicas": [
+      "Cozido, eu tinha gosto de bolo feito com azeite.",
+      "Eu era pequeno e redondo, parecido com semente de coentro.",
+      "Quem recolhia muito de mim não ficava com sobra, e quem recolhia pouco não passava falta.",
+      "Uma porção de mim foi guardada num vaso de ouro, dentro da arca da aliança.",
+      "Quem me guardava para o dia seguinte me encontrava estragado e cheio de vermes.",
+      "No sexto dia, era preciso recolher o dobro de mim, por causa do sábado.",
+      "Deixei de cair quando Israel comeu dos frutos da terra de Canaã.",
+      "Jesus disse que ele mesmo era o verdadeiro pão que desceu do céu, melhor do que eu.",
+      "Eu aparecia no chão do deserto toda manhã, quando o orvalho secava.",
+      "Fui o pão que Deus mandou do céu para alimentar Israel no deserto."
+    ],
+    "revisada": true
+  },
+  {
+    "id": "travessia-do-mar-vermelho",
+    "categoria": "evento",
+    "resposta": "Travessia do Mar Vermelho",
+    "outrosNomes": ["Abertura do Mar Vermelho", "Passagem do Mar Vermelho"],
+    "referencia": "Êx 14",
+    "dicas": [
+      "Aconteci perto de lugares chamados Pi-Hairote, Migdol e Baal-Zefom.",
+      "Uma coluna de nuvem ficou entre dois acampamentos: escureceu um e iluminou o outro.",
+      "Um forte vento do oriente soprou a noite inteira.",
+      "As rodas dos carros dos perseguidores emperraram.",
+      "Depois de mim, Miriã tocou tamborim, e as mulheres cantaram e dançaram.",
+      "Faraó se arrependeu de ter deixado o povo partir e saiu atrás dele com seus carros.",
+      "Moisés levantou o bordão e estendeu a mão em direção às águas.",
+      "Israel caminhou pelo fundo do mar sem molhar os pés, entre duas paredes de água.",
+      "O exército egípcio se afogou quando as águas voltaram ao lugar.",
+      "Foi quando Deus abriu o Mar Vermelho para Israel fugir do Egito."
+    ],
+    "revisada": true
+  },
+  {
+    "id": "pentecostes",
+    "categoria": "evento",
+    "resposta": "Pentecostes",
+    "outrosNomes": ["Dia de Pentecostes", "Descida do Espírito Santo"],
+    "referencia": "At 2",
+    "dicas": [
+      "Havia em Jerusalém partos, medos e elamitas no dia em que aconteci.",
+      "Pedro explicou o que acontecia lembrando uma profecia do livro de Joel.",
+      "Alguns acharam que os discípulos estavam bêbados, mas eram só nove horas da manhã.",
+      "Antes de subir ao céu, Jesus mandou os discípulos ficarem em Jerusalém e esperarem por mim.",
+      "Aconteci numa festa judaica celebrada cinquenta dias depois da Páscoa.",
+      "Cerca de três mil pessoas foram batizadas naquele mesmo dia.",
+      "Veio do céu um barulho como de um vento muito forte, que encheu a casa.",
+      "Chamas em forma de línguas pousaram sobre cada um dos discípulos.",
+      "Os discípulos falaram em outras línguas, e cada estrangeiro os ouvia no próprio idioma.",
+      "Foi quando o Espírito Santo desceu sobre os discípulos."
+    ],
+    "revisada": true
+  }
+]

@@ -38,7 +38,8 @@ function iniciar(casasEspeciais: CasaEspecial[], quantasEquipes = 2): Acao {
   return {
     tipo: 'iniciarPartida',
     equipes: cores.slice(0, quantasEquipes).map((cor) => ({ cor })),
-    carta,
+    cartas: [carta],
+    semente: 1,
     casasEspeciais,
   };
 }
@@ -105,7 +106,7 @@ describe('aplicar casa', () => {
   it('a próxima rodada espera o efeito pendente ser aplicado', () => {
     const pendente = aplicar(iniciar([marVermelho]), ...acertarAndando(10));
 
-    expect(reduzir(pendente, { tipo: 'proximaRodada', carta })).toEqual(pendente);
+    expect(reduzir(pendente, { tipo: 'proximaRodada' })).toEqual(pendente);
   });
 });
 
@@ -117,6 +118,7 @@ function rodadaCom(casas: number[], casasEspeciais: CasaEspecial[] = []): Estado
     equipes: casas.map((casa, i) => ({ nome: `Equipe ${i}`, cor: cores[i] ?? 'azul', casa })),
     equipeDaVez: 0,
     equipeLeitora: 1,
+    baralho: { cartas: [carta], jogadas: [carta.id], semente: 1 },
     carta,
     dica: 1,
     casasEspeciais,
@@ -158,7 +160,7 @@ describe('casa 50 e vitória', () => {
   it('depois da vitória, não há próxima rodada', () => {
     const vitoria = reduzir(rodadaCom([45, 0]), { tipo: 'acertou' });
 
-    expect(reduzir(vitoria, { tipo: 'proximaRodada', carta })).toEqual(vitoria);
+    expect(reduzir(vitoria, { tipo: 'proximaRodada' })).toEqual(vitoria);
   });
 });
 
@@ -188,7 +190,7 @@ describe('perder a vez', () => {
       } else {
         estado = errarTodas.reduce(reduzir, estado);
       }
-      estado = reduzir(estado, { tipo: 'proximaRodada', carta });
+      estado = reduzir(estado, { tipo: 'proximaRodada' });
     }
     return { vezes, estado };
   }

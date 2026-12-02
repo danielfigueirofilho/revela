@@ -8,11 +8,18 @@ import { usePartida } from '../partida/usePartida';
 /** Fim da partida: a equipe que chegou a Canaã e a posição final das outras. */
 export default function Vitoria() {
   const estado = usePartida((p) => p.estado);
+  const descartarPartida = usePartida((p) => p.descartarPartida);
   const indice = equipeVencedora(estado);
 
   if (estado.fase === 'preparacao' || indice === null) return <Redirect href="/" />;
   const vencedora = estado.equipes[indice];
   if (!vencedora) return <Redirect href="/" />;
+
+  function novaPartida() {
+    router.replace('/equipes');
+    // A partida terminou: não há o que guardar.
+    descartarPartida();
+  }
 
   const outras = estado.equipes.filter((_, i) => i !== indice).sort((a, b) => b.casa - a.casa);
 
@@ -30,7 +37,7 @@ export default function Vitoria() {
           </Text>
         ))}
       </View>
-      <Botao titulo="Nova partida" onPress={() => router.replace('/equipes')} />
+      <Botao titulo="Nova partida" onPress={novaPartida} />
     </View>
   );
 }

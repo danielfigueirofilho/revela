@@ -1,6 +1,6 @@
 import { CASA_FINAL, destinoDoEfeito } from '@revela/core';
 import { describe, expect, it } from 'vitest';
-import { casasEspeciais, validarCasasEspeciais } from './casas';
+import { casasEspeciais, validarCasasEspeciais } from './index';
 
 const valida = {
   id: 'mar-vermelho',

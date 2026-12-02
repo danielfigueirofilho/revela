@@ -1,18 +1,68 @@
 import { equipeVencedora, type Estado } from '@revela/core';
-import { cartaFixa } from '@revela/content';
 import { router } from 'expo-router';
+import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Botao } from '../partida/Botao';
 import { descreverEfeito } from '../partida/efeitos';
-import { usePartida } from '../partida/usePartida';
+import { haPartidaEmAndamento, usePartida } from '../partida/usePartida';
 
 export default function Inicio() {
   const estado = usePartida((p) => p.estado);
+  const carregada = usePartida((p) => p.carregada);
+  const partidaSalva = usePartida((p) => p.partidaSalva);
   const despachar = usePartida((p) => p.despachar);
+  const continuarPartidaSalva = usePartida((p) => p.continuarPartidaSalva);
+  const descartarPartida = usePartida((p) => p.descartarPartida);
+  const [confirmandoNovaPartida, setConfirmandoNovaPartida] = useState(false);
 
   function proximaRodada() {
-    despachar({ tipo: 'proximaRodada', carta: cartaFixa });
+    despachar({ tipo: 'proximaRodada' });
     router.replace('/passe');
+  }
+
+  function novaPartida() {
+    if (haPartidaEmAndamento(usePartida.getState())) setConfirmandoNovaPartida(true);
+    else router.push('/equipes');
+  }
+
+  function confirmarNovaPartida() {
+    descartarPartida();
+    setConfirmandoNovaPartida(false);
+    router.push('/equipes');
+  }
+
+  function continuar() {
+    const fase = partidaSalva?.fase;
+    continuarPartidaSalva();
+    // No meio da rodada, volta para a tela de passar o celular, que leva à dica atual.
+    if (fase === 'rodada') router.replace('/passe');
+  }
+
+  if (!carregada) return <View style={styles.tela} />;
+
+  if (confirmandoNovaPartida) {
+    return (
+      <View style={styles.tela}>
+        <Text style={styles.titulo}>Começar uma nova partida?</Text>
+        <Text style={styles.casa}>A partida atual será descartada.</Text>
+        <Botao titulo="Começar nova partida" onPress={confirmarNovaPartida} />
+        <Botao
+          titulo="Cancelar"
+          variante="secundario"
+          onPress={() => setConfirmandoNovaPartida(false)}
+        />
+      </View>
+    );
+  }
+
+  if (partidaSalva) {
+    return (
+      <View style={styles.tela}>
+        <Text style={styles.titulo}>Você tem uma partida salva. Quer continuar?</Text>
+        <Botao titulo="Continuar partida" onPress={continuar} />
+        <Botao titulo="Nova partida" variante="secundario" onPress={novaPartida} />
+      </View>
+    );
   }
 
   if (estado.fase === 'fimDaRodada') {
@@ -45,11 +95,7 @@ export default function Inicio() {
         ) : (
           <Botao titulo="Próxima rodada" onPress={proximaRodada} />
         )}
-        <Botao
-          titulo="Nova partida"
-          variante="secundario"
-          onPress={() => router.push('/equipes')}
-        />
+        <Botao titulo="Nova partida" variante="secundario" onPress={novaPartida} />
       </View>
     );
   }
@@ -57,7 +103,7 @@ export default function Inicio() {
   return (
     <View style={styles.tela}>
       <Text style={styles.titulo}>Adivinhe o personagem, lugar, coisa ou evento bíblico.</Text>
-      <Botao titulo="Nova partida" onPress={() => router.push('/equipes')} />
+      <Botao titulo="Nova partida" onPress={novaPartida} />
     </View>
   );
 }
