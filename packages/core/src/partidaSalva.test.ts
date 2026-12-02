@@ -14,7 +14,8 @@ function partidaNaDica3(): Estado {
   let estado = reduzir(estadoInicial, {
     tipo: 'iniciarPartida',
     equipes: [{ cor: 'azul' }, { cor: 'vermelha', nome: 'Leões' }],
-    carta,
+    cartas: [carta],
+    semente: 1,
   });
   estado = reduzir(estado, { tipo: 'proximaDica' });
   return reduzir(estado, { tipo: 'proximaDica' });
@@ -32,6 +33,7 @@ describe('partida salva', () => {
       ],
       equipeDaVez: 0,
       equipeLeitora: 1,
+      baralho: estado.fase === 'rodada' ? estado.baralho : undefined,
       carta,
       dica: 3,
     });
