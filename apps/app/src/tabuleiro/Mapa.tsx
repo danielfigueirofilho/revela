@@ -277,7 +277,7 @@ function Enfeite({ tipo }: { tipo: (typeof tabuleiro.enfeites)[number]['tipo'] }
       );
     case 'montanha':
       return (
-        <G>
+        <G transform="scale(0.8)">
           <Circle cx={-30} cy={-30} r={18} fill="#f3deb3" opacity={0.85} />
           <Path d="M8,36 L36,-8 L64,36 Z" fill={m.montanha} />
           <Path d="M-60,36 L-6,-40 L50,36 Z" fill={m.montanha} />
