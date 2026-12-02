@@ -1,4 +1,4 @@
-import { sortearCarta } from './sorteio';
+import { sortearCarta, type Historico } from './sorteio';
 
 export type Categoria = 'pessoa' | 'lugar' | 'coisa' | 'evento';
 
@@ -98,6 +98,8 @@ export type Acao =
       cartas: readonly Carta[];
       /** Semente do sorteio: a mesma semente repete a mesma sequência de cartas. */
       semente: number;
+      /** Histórico de aparições do dispositivo: o sorteio prefere as cartas menos vistas. */
+      historico?: Historico;
     }
   | { tipo: 'proximaDica' }
   | { tipo: 'acertou' }
@@ -113,6 +115,7 @@ export function reduzir(estado: Estado, acao: Acao): Estado {
         cartas: acao.cartas,
         jogadas: [],
         semente: acao.semente,
+        historico: acao.historico,
       });
       return {
         fase: 'rodada',

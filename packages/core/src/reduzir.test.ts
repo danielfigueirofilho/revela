@@ -6,6 +6,7 @@ import {
   type Carta,
   type Categoria,
   type Estado,
+  type Historico,
 } from './index';
 
 const carta: Carta = {
@@ -398,5 +399,35 @@ describe('alternância das rodadas', () => {
     const emJogo = aplicar(iniciar, ...errarDicas(3));
 
     expect(reduzir(emJogo, { tipo: 'proximaRodada' })).toEqual(emJogo);
+  });
+});
+
+describe('histórico de aparições', () => {
+  const pessoas = [
+    criarCarta('pedro', 'pessoa'),
+    criarCarta('rute', 'pessoa'),
+    criarCarta('davi', 'pessoa'),
+  ];
+
+  function primeiraCarta(historico: Historico, semente: number): string {
+    const estado = reduzir(estadoInicial, {
+      tipo: 'iniciarPartida',
+      equipes: [{ cor: 'azul' }, { cor: 'vermelha' }],
+      cartas: pessoas,
+      semente,
+      historico,
+    });
+    if (estado.fase !== 'rodada') throw new Error('a partida não começou');
+    return estado.carta.id;
+  }
+
+  it('uma carta nova, com 0 aparições, sai antes das já vistas', () => {
+    const historico: Historico = {
+      pedro: { vezes: 1, ultimaVez: 100 },
+      rute: { vezes: 1, ultimaVez: 200 },
+    };
+    for (let semente = 1; semente <= 30; semente++) {
+      expect(primeiraCarta(historico, semente)).toBe('davi');
+    }
   });
 });

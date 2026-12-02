@@ -15,7 +15,22 @@ export interface EntradaDoSorteio {
   jogadas: readonly string[];
   /** Estado do gerador de números pseudoaleatórios. */
   semente: number;
+  /** O histórico de aparições do dispositivo. Sem ele, todas as cartas contam como novas. */
+  historico?: Historico;
 }
+
+/** Quantas vezes uma carta já foi revelada neste dispositivo, e quando foi a última. */
+export interface Aparicoes {
+  vezes: number;
+  /** Momento da última revelação, em milissegundos desde 1970 (Date.now()). */
+  ultimaVez: number;
+}
+
+/**
+ * O histórico de aparições, por id da carta. Cartas ausentes nunca foram
+ * reveladas (0 aparições). O core só lê: quem guarda é o app.
+ */
+export type Historico = Readonly<Record<string, Aparicoes>>;
 
 export interface ResultadoDoSorteio {
   carta: Carta;
@@ -31,7 +46,12 @@ export interface ResultadoDoSorteio {
  * Se todas as cartas já saíram, elas voltam ao sorteio.
  * Função pura: a mesma entrada dá a mesma saída.
  */
-export function sortearCarta({ cartas, jogadas, semente }: EntradaDoSorteio): ResultadoDoSorteio {
+export function sortearCarta({
+  cartas,
+  jogadas,
+  semente,
+  historico = {},
+}: EntradaDoSorteio): ResultadoDoSorteio {
   const naoJogadas = cartas.filter((carta) => !jogadas.includes(carta.id));
   // Todas já saíram: as jogadas voltam ao sorteio e a contagem recomeça.
   const esgotou = naoJogadas.length === 0;
@@ -40,14 +60,22 @@ export function sortearCarta({ cartas, jogadas, semente }: EntradaDoSorteio): Re
 
   const categorias = categoriasDe(disponiveis);
   const [indiceDaCategoria, sementeDaCarta] = sortearIndice(semente, categorias.length);
-  const candidatas = disponiveis.filter(
-    (carta) => carta.categoria === categorias[indiceDaCategoria],
+  const candidatas = menosVistas(
+    disponiveis.filter((carta) => carta.categoria === categorias[indiceDaCategoria]),
+    historico,
   );
 
   const [indiceDaCarta, proximaSemente] = sortearIndice(sementeDaCarta, candidatas.length);
   const carta = candidatas[indiceDaCarta];
   if (!carta) throw new Error('O baralho da partida está vazio.');
   return { carta, jogadas: [...jogadasAntes, carta.id], semente: proximaSemente };
+}
+
+/** Só as cartas com o menor número de aparições. */
+function menosVistas(cartas: readonly Carta[], historico: Historico): Carta[] {
+  const vezes = (carta: Carta) => historico[carta.id]?.vezes ?? 0;
+  const menor = Math.min(...cartas.map(vezes));
+  return cartas.filter((carta) => vezes(carta) === menor);
 }
 
 /** As categorias presentes nas cartas, sem repetir, na ordem em que aparecem. */
