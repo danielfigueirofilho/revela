@@ -71,11 +71,19 @@ export function sortearCarta({
   return { carta, jogadas: [...jogadasAntes, carta.id], semente: proximaSemente };
 }
 
-/** Só as cartas com o menor número de aparições. */
+/**
+ * Só as cartas com o menor número de aparições e, entre elas, só as de
+ * última vez mais antiga. Uma carta que nunca apareceu conta 0 vezes.
+ */
 function menosVistas(cartas: readonly Carta[], historico: Historico): Carta[] {
   const vezes = (carta: Carta) => historico[carta.id]?.vezes ?? 0;
-  const menor = Math.min(...cartas.map(vezes));
-  return cartas.filter((carta) => vezes(carta) === menor);
+  const ultimaVez = (carta: Carta) => historico[carta.id]?.ultimaVez ?? 0;
+  return comMenor(comMenor(cartas, vezes), ultimaVez);
+}
+
+function comMenor(cartas: readonly Carta[], valor: (carta: Carta) => number): Carta[] {
+  const menor = Math.min(...cartas.map(valor));
+  return cartas.filter((carta) => valor(carta) === menor);
 }
 
 /** As categorias presentes nas cartas, sem repetir, na ordem em que aparecem. */

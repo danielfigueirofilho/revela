@@ -430,4 +430,56 @@ describe('histórico de aparições', () => {
       expect(primeiraCarta(historico, semente)).toBe('davi');
     }
   });
+
+  it('entre as cartas menos vistas, sai a de última vez mais antiga', () => {
+    const historico: Historico = {
+      pedro: { vezes: 2, ultimaVez: 50 },
+      rute: { vezes: 1, ultimaVez: 300 },
+      davi: { vezes: 1, ultimaVez: 100 },
+    };
+    for (let semente = 1; semente <= 30; semente++) {
+      expect(primeiraCarta(historico, semente)).toBe('davi');
+    }
+  });
+
+  it('se ainda empatar, sorteia entre as empatadas conforme a semente', () => {
+    const historico: Historico = {
+      pedro: { vezes: 3, ultimaVez: 10 },
+      rute: { vezes: 1, ultimaVez: 100 },
+      davi: { vezes: 1, ultimaVez: 100 },
+    };
+    const sorteadas = new Set(
+      Array.from({ length: 30 }, (_, i) => primeiraCarta(historico, i + 1)),
+    );
+
+    expect([...sorteadas].sort()).toEqual(['davi', 'rute']);
+    expect(primeiraCarta(historico, 7)).toBe(primeiraCarta(historico, 7));
+  });
+
+  it('o sorteio da próxima rodada também prefere as cartas menos vistas', () => {
+    const historico: Historico = { pedro: { vezes: 5, ultimaVez: 10 } };
+    for (let semente = 1; semente <= 30; semente++) {
+      const inicio = reduzir(estadoInicial, {
+        tipo: 'iniciarPartida',
+        equipes: [{ cor: 'azul' }, { cor: 'vermelha' }],
+        cartas: pessoas,
+        semente,
+        historico,
+      });
+      if (inicio.fase !== 'rodada') throw new Error('a partida não começou');
+      // Na revelação da primeira carta, o app registra mais uma aparição dela.
+      const depois: Historico = {
+        ...historico,
+        [inicio.carta.id]: { vezes: 1, ultimaVez: 20 },
+      };
+
+      const estado = reduzir(reduzir(inicio, { tipo: 'acertou' }), {
+        tipo: 'proximaRodada',
+        historico: depois,
+      });
+
+      if (estado.fase !== 'rodada') throw new Error('a rodada não começou');
+      expect(estado.carta.id).not.toBe('pedro');
+    }
+  });
 });

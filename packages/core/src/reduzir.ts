@@ -103,7 +103,11 @@ export type Acao =
     }
   | { tipo: 'proximaDica' }
   | { tipo: 'acertou' }
-  | { tipo: 'proximaRodada' };
+  | {
+      tipo: 'proximaRodada';
+      /** Histórico de aparições já com a carta da rodada que terminou. */
+      historico?: Historico;
+    };
 
 export const estadoInicial: Estado = { fase: 'preparacao' };
 
@@ -133,7 +137,10 @@ export function reduzir(estado: Estado, acao: Acao): Estado {
 
     case 'proximaRodada': {
       if (estado.fase !== 'fimDaRodada') return estado;
-      const { carta, jogadas, semente } = sortearCarta(estado.baralho);
+      const { carta, jogadas, semente } = sortearCarta({
+        ...estado.baralho,
+        historico: acao.historico,
+      });
       // A ordem das equipes não muda: a vez passa para a seguinte.
       return {
         fase: 'rodada',
