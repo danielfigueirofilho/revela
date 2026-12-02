@@ -63,6 +63,7 @@ Uma versão nova publicada só assume quando o app é fechado e aberto de novo, 
 O site é publicado na Vercel a partir da `main`. A configuração está em [`vercel.json`](vercel.json), na raiz do repo:
 
 - instala e builda com `corepack pnpm`, para usar a mesma versão do pnpm do `packageManager`;
+- builda pelo turbo (`turbo run build --filter=@revela/app...`), que valida o conteúdo (`@revela/content`) antes do build do app;
 - publica `apps/app/dist`;
 - manda qualquer rota para o `index.html` (SPA), menos os arquivos do bundle em `/_expo/`, e impede que o `sw.js` fique em cache no navegador.
 

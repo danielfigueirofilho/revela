@@ -1,0 +1,131 @@
+[
+  {
+    "id": "saida-do-egito",
+    "casa": 4,
+    "efeito": {
+      "tipo": "ande",
+      "casas": 3
+    },
+    "frase": "Depois da Páscoa, o povo sai do Egito.",
+    "referencia": "Êx 12.31-42",
+    "lugar": "Sucote"
+  },
+  {
+    "id": "farao-persegue",
+    "casa": 6,
+    "efeito": {
+      "tipo": "volte",
+      "casas": 3
+    },
+    "frase": "Faraó muda de ideia e manda o exército atrás do povo.",
+    "referencia": "Êx 14.5-9",
+    "lugar": "Pi-Hairote"
+  },
+  {
+    "id": "mar-vermelho",
+    "casa": 8,
+    "efeito": {
+      "tipo": "ande",
+      "casas": 4
+    },
+    "frase": "O mar se abre e o povo atravessa em terra seca.",
+    "referencia": "Êx 14.21-22",
+    "lugar": "Mar Vermelho"
+  },
+  {
+    "id": "aguas-de-mara",
+    "casa": 10,
+    "efeito": {
+      "tipo": "percaAVez"
+    },
+    "frase": "As águas de Mara são amargas e o povo reclama.",
+    "referencia": "Êx 15.22-25",
+    "lugar": "Mara"
+  },
+  {
+    "id": "mana",
+    "casa": 14,
+    "efeito": {
+      "tipo": "ande",
+      "casas": 3
+    },
+    "frase": "Toda manhã, o maná cobre o chão do deserto.",
+    "referencia": "Êx 16.13-15",
+    "lugar": "Deserto de Sim"
+  },
+  {
+    "id": "batalha-contra-amaleque",
+    "casa": 16,
+    "efeito": {
+      "tipo": "percaAVez"
+    },
+    "frase": "Amaleque ataca em Refidim, e Moisés ergue as mãos no monte.",
+    "referencia": "Êx 17.8-13",
+    "lugar": "Refidim"
+  },
+  {
+    "id": "monte-sinai",
+    "casa": 19,
+    "efeito": {
+      "tipo": "ande",
+      "casas": 3
+    },
+    "frase": "No monte Sinai, Deus entrega a lei ao povo.",
+    "referencia": "Êx 19.16-20",
+    "lugar": "Monte Sinai"
+  },
+  {
+    "id": "bezerro-de-ouro",
+    "casa": 23,
+    "efeito": {
+      "tipo": "volte",
+      "casas": 5
+    },
+    "frase": "Cansado de esperar, o povo faz um bezerro de ouro.",
+    "referencia": "Êx 32.1-6",
+    "lugar": "Monte Sinai"
+  },
+  {
+    "id": "tabernaculo",
+    "casa": 25,
+    "efeito": {
+      "tipo": "ande",
+      "casas": 2
+    },
+    "frase": "O tabernáculo é levantado e a nuvem o cobre.",
+    "referencia": "Êx 40.33-35",
+    "lugar": "Deserto do Sinai"
+  },
+  {
+    "id": "relatorio-dos-espias",
+    "casa": 32,
+    "efeito": {
+      "tipo": "volte",
+      "casas": 6
+    },
+    "frase": "Os espias voltam com medo, e o povo não quer entrar na terra.",
+    "referencia": "Nm 13.31-33",
+    "lugar": "Cades-Barneia"
+  },
+  {
+    "id": "serpentes-no-deserto",
+    "casa": 36,
+    "efeito": {
+      "tipo": "percaAVez"
+    },
+    "frase": "Serpentes atacam o acampamento até Moisés erguer a serpente de bronze.",
+    "referencia": "Nm 21.6-9",
+    "lugar": "Edom"
+  },
+  {
+    "id": "travessia-do-jordao",
+    "casa": 43,
+    "efeito": {
+      "tipo": "ande",
+      "casas": 3
+    },
+    "frase": "As águas do Jordão param, e o povo chega à terra prometida.",
+    "referencia": "Js 3.14-17",
+    "lugar": "Rio Jordão"
+  }
+]
