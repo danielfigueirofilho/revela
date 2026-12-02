@@ -48,7 +48,11 @@ describe('partida salva', () => {
   });
 
   it('não oferece uma partida terminada, em que uma equipe chegou à casa 50', () => {
-    const estado = reduzir(partidaNaDica3(), { tipo: 'acertou' });
+    const estado = [
+      { tipo: 'acertou' } as const,
+      { tipo: 'revelar' } as const,
+      { tipo: 'moverPeao' } as const,
+    ].reduce(reduzir, partidaNaDica3());
     if (estado.fase !== 'fimDaRodada') throw new Error('a rodada deveria ter terminado');
     const chegou = {
       ...estado,
