@@ -41,6 +41,25 @@ describe('partida salva', () => {
     expect(partidaParaContinuar(null)).toBeNull();
   });
 
+  it('não oferece uma partida que nem começou', () => {
+    expect(partidaParaContinuar(salvarPartida(estadoInicial))).toBeNull();
+  });
+
+  it('não oferece uma partida terminada, em que uma equipe chegou à casa 50', () => {
+    const estado = reduzir(partidaNaDica3(), { tipo: 'acertou' });
+    if (estado.fase !== 'fimDaRodada') throw new Error('a rodada deveria ter terminado');
+    const chegou = {
+      ...estado,
+      equipes: [{ ...estado.equipes[0]!, casa: 52 }, estado.equipes[1]!],
+    };
+
+    expect(partidaParaContinuar(salvarPartida(chegou))).toBeNull();
+  });
+
+  it('não oferece uma partida que já está na fase de vitória', () => {
+    expect(partidaParaContinuar(JSON.stringify({ fase: 'vitoria', equipes: [] }))).toBeNull();
+  });
+
   it('não oferece uma partida salva ilegível', () => {
     expect(partidaParaContinuar('{quebrado')).toBeNull();
     expect(partidaParaContinuar('"texto"')).toBeNull();

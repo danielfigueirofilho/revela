@@ -13,7 +13,24 @@ export function partidaParaContinuar(salva: string | null): Estado | null {
   if (salva === null) return null;
   const estado = lerJson(salva);
   if (!temFase(estado)) return null;
+  if (FASES_SEM_PARTIDA_EM_ANDAMENTO.includes(estado.fase)) return null;
+  if (alguemChegou(estado)) return null;
   return estado as Estado;
+}
+
+/** Antes de começar ou depois de terminar, não há o que continuar. */
+const FASES_SEM_PARTIDA_EM_ANDAMENTO: readonly string[] = ['preparacao', 'vitoria', 'fimDaPartida'];
+
+/** A casa de chegada: quem chega a ela ou passa dela vence, e a partida acabou. */
+const CASA_DE_CHEGADA = 50;
+
+function alguemChegou(estado: object): boolean {
+  const { equipes } = estado as { equipes?: unknown };
+  if (!Array.isArray(equipes)) return false;
+  return equipes.some(
+    (equipe: { casa?: unknown }) =>
+      typeof equipe?.casa === 'number' && equipe.casa >= CASA_DE_CHEGADA,
+  );
 }
 
 function lerJson(texto: string): unknown {
