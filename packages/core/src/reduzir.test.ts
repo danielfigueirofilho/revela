@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  equipesQuePodemRoubar,
   estadoInicial,
   reduzir,
   type Acao,
@@ -57,6 +58,17 @@ function aplicar(...acoes: Acao[]): Estado {
 
 /** O fim de toda rodada: a revelação e, depois dela, o movimento do peão. */
 const revelarEMover: Acao[] = [{ tipo: 'revelar' }, { tipo: 'moverPeao' }];
+
+/** A casa do peão de cada equipe, na ordem da partida. */
+function casas(estado: Estado): number[] {
+  if (estado.fase === 'preparacao') throw new Error('a partida não começou');
+  return estado.equipes.map((equipe) => equipe.casa);
+}
+
+function emRoubo(estado: Estado): Extract<Estado, { fase: 'roubo' }> {
+  if (estado.fase !== 'roubo') throw new Error(`fase inesperada: ${estado.fase}`);
+  return estado;
+}
 
 function errarDicas(quantas: number): Acao[] {
   return Array.from({ length: quantas }, () => ({ tipo: 'proximaDica' }) as const);
@@ -483,6 +495,122 @@ describe('alternância das rodadas', () => {
     const emJogo = aplicar(iniciar, ...errarDicas(3));
 
     expect(reduzir(emJogo, { tipo: 'proximaRodada' })).toEqual(emJogo);
+  });
+});
+
+describe('roubo', () => {
+  const quatro: Acao = {
+    tipo: 'iniciarPartida',
+    equipes: [{ cor: 'azul' }, { cor: 'vermelha' }, { cor: 'verde' }, { cor: 'amarela' }],
+    cartas: [carta],
+    semente: 1,
+    casasEspeciais: [],
+  };
+
+  it('com 4 equipes, errar a dica 10 abre o roubo para as duas que não são a da vez nem a leitora', () => {
+    const estado = aplicar(quatro, ...errarDicas(10));
+
+    expect(estado).toMatchObject({ fase: 'roubo', equipeDaVez: 0, equipeLeitora: 1 });
+    expect(equipesQuePodemRoubar(emRoubo(estado))).toEqual([2, 3]);
+  });
+
+  it('o vencedor do roubo anda 3 casas, só depois da revelação', () => {
+    const roubado = aplicar(quatro, ...errarDicas(10), { tipo: 'registrarRoubo', equipe: 3 });
+
+    expect(roubado).toMatchObject({
+      fase: 'fimDosPalpites',
+      resultado: { tipo: 'roubo', equipe: 3, casas: 3 },
+    });
+    expect(casas(roubado)).toEqual([0, 0, 0, 0]);
+    expect(casas(revelarEMover.reduce(reduzir, roubado))).toEqual([0, 0, 0, 3]);
+  });
+
+  it('com 4 equipes, em empate ou sem acerto no roubo, ninguém anda', () => {
+    const estado = aplicar(
+      quatro,
+      ...errarDicas(10),
+      { tipo: 'registrarRoubo', equipe: null },
+      ...revelarEMover,
+    );
+
+    expect(estado).toMatchObject({ fase: 'fimDaRodada', resultado: { tipo: 'semAcerto' } });
+    expect(casas(estado)).toEqual([0, 0, 0, 0]);
+  });
+
+  it.each([
+    { quem: 'a equipe da vez', equipe: 0 },
+    { quem: 'a equipe leitora', equipe: 1 },
+    { quem: 'uma equipe que não existe', equipe: 4 },
+  ])('ignora o roubo registrado para $quem', ({ equipe }) => {
+    const roubo = aplicar(quatro, ...errarDicas(10));
+
+    expect(reduzir(roubo, { tipo: 'registrarRoubo', equipe })).toEqual(roubo);
+  });
+
+  it('com 3 equipes, só a equipe que não é a da vez nem a leitora pode roubar', () => {
+    const tres: Acao = {
+      ...quatro,
+      equipes: [{ cor: 'azul' }, { cor: 'vermelha' }, { cor: 'verde' }],
+    };
+    const roubo = aplicar(tres, ...errarDicas(10));
+
+    expect(equipesQuePodemRoubar(emRoubo(roubo))).toEqual([2]);
+    expect(
+      casas(
+        [{ tipo: 'registrarRoubo', equipe: 2 } as const, ...revelarEMover].reduce(reduzir, roubo),
+      ),
+    ).toEqual([0, 0, 3]);
+    expect(
+      casas(
+        [{ tipo: 'registrarRoubo', equipe: null } as const, ...revelarEMover].reduce(
+          reduzir,
+          roubo,
+        ),
+      ),
+    ).toEqual([0, 0, 0]);
+  });
+
+  it('com 2 equipes, o roubo é pulado e a rodada vai direto para a revelação', () => {
+    const estado = aplicar(iniciar, ...errarDicas(10));
+
+    expect(estado).toMatchObject({ fase: 'fimDosPalpites', resultado: { tipo: 'semAcerto' } });
+    expect(reduzir(estado, { tipo: 'revelar' })).toMatchObject({ fase: 'revelacao' });
+  });
+
+  it('acertar nas dicas não abre o roubo', () => {
+    expect(aplicar(quatro, ...errarDicas(9), { tipo: 'acertou' })).toMatchObject({
+      fase: 'fimDosPalpites',
+      resultado: { tipo: 'acerto', dica: 10, casas: 1 },
+    });
+  });
+
+  it('durante o roubo não dá para revelar, e fora dele não dá para registrar roubo', () => {
+    const roubo = aplicar(quatro, ...errarDicas(10));
+    const emJogo = aplicar(quatro, ...errarDicas(3));
+
+    for (const tipo of [
+      'revelar',
+      'moverPeao',
+      'acertou',
+      'proximaDica',
+      'proximaRodada',
+    ] as const) {
+      expect(reduzir(roubo, { tipo })).toEqual(roubo);
+    }
+    expect(reduzir(emJogo, { tipo: 'registrarRoubo', equipe: 2 })).toEqual(emJogo);
+  });
+
+  it('a rodada seguinte ao roubo segue a vez normal, sem contar quem roubou', () => {
+    const estado = aplicar(
+      quatro,
+      ...errarDicas(10),
+      { tipo: 'registrarRoubo', equipe: 3 },
+      ...revelarEMover,
+      { tipo: 'proximaRodada' },
+    );
+
+    expect(estado).toMatchObject({ fase: 'rodada', equipeDaVez: 1, equipeLeitora: 2 });
+    expect(casas(estado)).toEqual([0, 0, 0, 3]);
   });
 });
 

@@ -56,6 +56,7 @@ export default function Revelacao() {
 function descreverPalpites(estado: Extract<Estado, { fase: 'fimDosPalpites' }>): string {
   const { resultado } = estado;
   if (resultado.tipo === 'semAcerto') return 'Ninguém acertou.';
+  if (resultado.tipo === 'roubo') return `${estado.equipes[resultado.equipe]?.nome ?? ''} roubou!`;
   const equipeDaVez = estado.equipes[estado.equipeDaVez]?.nome ?? '';
   return `${equipeDaVez} acertou na dica ${resultado.dica}!`;
 }

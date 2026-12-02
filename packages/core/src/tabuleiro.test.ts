@@ -204,6 +204,8 @@ describe('perder a vez', () => {
 
   const errarTodas: Acao[] = [
     ...Array.from({ length: 10 }, () => ({ tipo: 'proximaDica' }) as const),
+    // Com 3 ou 4 equipes, ninguém rouba; com 2, não há roubo e a ação é ignorada.
+    { tipo: 'registrarRoubo', equipe: null },
     ...revelarEMover,
   ];
 
@@ -268,5 +270,23 @@ describe('perder a vez', () => {
     const { vezes } = jogar(4, ['cai', 'erra', 'erra', 'erra', 'erra', 'erra', 'erra']);
 
     expect(vezes.map(([daVez]) => daVez)).toEqual([0, 1, 2, 3, 1, 2, 3]);
+  });
+});
+
+describe('roubo no tabuleiro', () => {
+  it('a equipe que roubou e parou numa casa especial fica com o efeito pendente', () => {
+    const elim: CasaEspecial = { ...marVermelho, id: 'elim', casa: 3 };
+    const estado = aplicar(
+      iniciar([elim], 3),
+      ...Array.from({ length: 10 }, () => ({ tipo: 'proximaDica' }) as const),
+      { tipo: 'registrarRoubo', equipe: 2 },
+      ...revelarEMover,
+    );
+
+    expect(estado).toMatchObject({
+      fase: 'fimDaRodada',
+      efeitoPendente: { equipe: 2, casaEspecial: elim },
+    });
+    expect(reduzir(estado, { tipo: 'aplicarCasa' })).toHaveProperty('equipes.2.casa', 6);
   });
 });

@@ -37,6 +37,7 @@ export default function Inicio() {
     // No meio da rodada, volta para a tela de passar o celular, que leva à dica atual.
     if (fase === 'rodada') router.replace('/passe');
     // Depois dos palpites, volta para a revelação.
+    if (fase === 'roubo') router.replace('/roubo');
     if (fase === 'fimDosPalpites' || fase === 'revelacao') router.replace('/revelacao');
   }
 
@@ -115,6 +116,9 @@ function descreverResultado(estado: Extract<Estado, { fase: 'fimDaRodada' }>): s
   const { resultado } = estado;
   if (resultado.tipo === 'semAcerto') return 'Ninguém acertou. Ninguém anda.';
   const casas = resultado.casas === 1 ? '1 casa' : `${resultado.casas} casas`;
+  if (resultado.tipo === 'roubo') {
+    return `${estado.equipes[resultado.equipe]?.nome ?? ''} roubou e andou ${casas}.`;
+  }
   return `${equipeDaVez} acertou na dica ${resultado.dica} e andou ${casas}.`;
 }
 
