@@ -1,5 +1,5 @@
 import type { Estado } from '@revela/core';
-import { cartaFixa } from '@revela/content';
+import { cartas } from '@revela/content';
 import { router } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 import { Botao } from '../partida/Botao';
@@ -12,7 +12,14 @@ export default function Inicio() {
   const despachar = usePartida((p) => p.despachar);
 
   function iniciarPartida() {
-    despachar({ tipo: 'iniciarPartida', equipes: EQUIPES, carta: cartaFixa });
+    // Uma semente nova por partida: cada partida sorteia as cartas numa ordem diferente.
+    const semente = Math.floor(Math.random() * 2 ** 31);
+    despachar({ tipo: 'iniciarPartida', equipes: EQUIPES, cartas, semente });
+    router.replace('/dica');
+  }
+
+  function proximaRodada() {
+    despachar({ tipo: 'proximaRodada' });
     router.replace('/dica');
   }
 
@@ -31,8 +38,8 @@ export default function Inicio() {
         <Text style={styles.titulo}>Adivinhe o personagem, lugar, coisa ou evento bíblico.</Text>
       )}
       <Botao
-        titulo={estado.fase === 'fimDaRodada' ? 'Jogar de novo' : 'Começar'}
-        onPress={iniciarPartida}
+        titulo={estado.fase === 'fimDaRodada' ? 'Próxima rodada' : 'Começar'}
+        onPress={estado.fase === 'fimDaRodada' ? proximaRodada : iniciarPartida}
       />
     </View>
   );
