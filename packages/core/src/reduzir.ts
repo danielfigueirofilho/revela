@@ -352,8 +352,9 @@ function aplicarAcao(estado: Estado, acao: Exclude<Acao, { tipo: 'desfazer' }>):
     case 'revelar': {
       if (estado.fase !== 'fimDosPalpites') return estado;
       // Depois da revelação não dá mais para desfazer: a pilha da rodada é descartada.
-      const { anteriores: _descartada, ...rodada } = estado;
-      return { ...rodada, fase: 'revelacao' };
+      const revelada: Estado = { ...estado, fase: 'revelacao' };
+      delete (revelada as { anteriores?: Passo[] }).anteriores;
+      return revelada;
     }
 
     case 'moverPeao': {

@@ -820,10 +820,111 @@ describe('histórico de aparições', () => {
 });
 
 describe('desfazer', () => {
+  const tres: Acao = {
+    ...iniciar,
+    equipes: [{ cor: 'azul' }, { cor: 'vermelha' }, { cor: 'verde' }],
+  };
+
   it('desfazer o "Errou, próxima dica" volta à dica anterior', () => {
     const naDica3 = aplicar(iniciar, ...errarDicas(2));
     const naDica4 = reduzir(naDica3, { tipo: 'proximaDica' });
 
     expect(reduzir(naDica4, { tipo: 'desfazer' })).toEqual(naDica3);
+  });
+
+  it('desfazer o "Acertou!" volta à dica em que a equipe estava, sem resultado', () => {
+    const naDica3 = aplicar(iniciar, ...errarDicas(2));
+    const acertou = reduzir(naDica3, { tipo: 'acertou' });
+
+    expect(acertou.fase).toBe('fimDosPalpites');
+    expect(reduzir(acertou, { tipo: 'desfazer' })).toEqual(naDica3);
+  });
+
+  it('desfazer o invocar do Solo Scripturas volta à mesma dica', () => {
+    const naDica6 = aplicar(iniciar, ...errarDicas(5));
+    const solo = reduzir(naDica6, { tipo: 'invocarSoloScripturas' });
+
+    expect(solo.fase).toBe('soloScripturas');
+    expect(reduzir(solo, { tipo: 'desfazer' })).toEqual(naDica6);
+  });
+
+  it.each(['acertou', 'errou', 'tempoEsgotado'] as const)(
+    'desfazer o resultado "%s" do Solo Scripturas volta à busca na Bíblia',
+    (resultado) => {
+      const solo = aplicar(tres, ...errarDicas(5), { tipo: 'invocarSoloScripturas' });
+      const depois = reduzir(solo, { tipo: 'resultadoDoSoloScripturas', resultado });
+
+      expect(depois.fase).not.toBe('soloScripturas');
+      expect(reduzir(depois, { tipo: 'desfazer' })).toEqual(solo);
+    },
+  );
+
+  it.each([2, null])('desfazer o roubo registrado (%s) volta ao roubo', (equipe) => {
+    const roubo = aplicar(tres, ...errarDicas(10));
+    const registrado = reduzir(roubo, { tipo: 'registrarRoubo', equipe });
+
+    expect(registrado.fase).toBe('fimDosPalpites');
+    expect(reduzir(registrado, { tipo: 'desfazer' })).toEqual(roubo);
+  });
+
+  it('desfazer o erro na dica 10 fecha o roubo e volta à dica 10', () => {
+    const naDica10 = aplicar(tres, ...errarDicas(9));
+    const roubo = reduzir(naDica10, { tipo: 'proximaDica' });
+
+    expect(roubo.fase).toBe('roubo');
+    expect(reduzir(roubo, { tipo: 'desfazer' })).toEqual(naDica10);
+  });
+
+  it('desfaz uma ação de cada vez, várias vezes seguidas, até o começo da rodada', () => {
+    const inicio = aplicar(tres);
+    const acoes: Acao[] = [
+      ...errarDicas(5),
+      { tipo: 'invocarSoloScripturas' },
+      { tipo: 'resultadoDoSoloScripturas', resultado: 'errou' },
+      { tipo: 'registrarRoubo', equipe: 2 },
+    ];
+    const caminho = acoes.reduce<Estado[]>(
+      (estados, acao) => [...estados, reduzir(estados.at(-1)!, acao)],
+      [inicio],
+    );
+
+    let estado = caminho.at(-1)!;
+    for (const anterior of caminho.slice(0, -1).reverse()) {
+      estado = reduzir(estado, { tipo: 'desfazer' });
+      expect(estado).toEqual(anterior);
+    }
+    expect(estado).toEqual(inicio);
+  });
+
+  it('no começo da rodada não há o que desfazer', () => {
+    const inicio = aplicar(iniciar);
+
+    expect(reduzir(inicio, { tipo: 'desfazer' })).toEqual(inicio);
+  });
+
+  it('uma ação ignorada não entra no que se desfaz', () => {
+    const naDica3 = aplicar(iniciar, ...errarDicas(2));
+    const ignorada = reduzir(naDica3, { tipo: 'invocarSoloScripturas' });
+
+    expect(reduzir(ignorada, { tipo: 'desfazer' })).toEqual(aplicar(iniciar, ...errarDicas(1)));
+  });
+
+  it('depois da revelação não dá mais para desfazer', () => {
+    const revelada = aplicar(iniciar, ...errarDicas(3), { tipo: 'acertou' }, { tipo: 'revelar' });
+
+    expect(revelada.fase).toBe('revelacao');
+    expect(revelada).not.toHaveProperty('anteriores');
+    expect(reduzir(revelada, { tipo: 'desfazer' })).toEqual(revelada);
+    const movida = reduzir(revelada, { tipo: 'moverPeao' });
+    expect(reduzir(movida, { tipo: 'desfazer' })).toEqual(movida);
+  });
+
+  it('a rodada seguinte começa sem nada para desfazer', () => {
+    const seguinte = aplicar(iniciar, ...errarDicas(3), { tipo: 'acertou' }, ...revelarEMover, {
+      tipo: 'proximaRodada',
+    });
+
+    expect(seguinte.fase).toBe('rodada');
+    expect(reduzir(seguinte, { tipo: 'desfazer' })).toEqual(seguinte);
   });
 });
