@@ -16,6 +16,39 @@ const coordenada = z.number().min(0);
 
 export const pontoSchema = z.strictObject({ x: coordenada, y: coordenada });
 
+/** Um caminho SVG (o atributo `d`), em unidades do mapa. */
+const caminho = z.string().trim().min(1, 'o caminho não pode ficar vazio');
+
+const terrenoSchema = z.discriminatedUnion('tipo', [
+  /** Mares e lagos, preenchidos de água. */
+  z.strictObject({ tipo: z.literal('agua'), caminho }),
+  /** Terra fértil (o vale do Nilo, Canaã). */
+  z.strictObject({ tipo: z.literal('verde'), caminho }),
+  /** Rios: um traço de água com a largura dada. */
+  z.strictObject({ tipo: z.literal('rio'), caminho, largura: medida }),
+  /** A passagem em terra seca pelo meio do mar: um traço de areia. */
+  z.strictObject({ tipo: z.literal('passagem'), caminho, largura: medida }),
+]);
+
+const rotuloSchema = z.strictObject({
+  /** Escrito como deve aparecer (maiúsculas inclusive). Pode ter várias linhas com "\n". */
+  texto: z.string().trim().min(1),
+  /** O centro do texto. */
+  x: coordenada,
+  y: coordenada,
+  cor: z.enum(['agua', 'verde', 'terra', 'branco']),
+  tamanho: medida,
+  /** Em graus, no sentido horário. */
+  rotacao: z.number().optional(),
+});
+
+const enfeiteSchema = z.strictObject({
+  tipo: z.enum(['piramides', 'tendas', 'montanha', 'castelo', 'palmeiras', 'passaro']),
+  /** O centro do enfeite. */
+  x: coordenada,
+  y: coordenada,
+});
+
 /**
  * O mapa do tabuleiro como o autor da arte escreve no JSON, em unidades do mapa
  * (as do protótipo em 2x). Trocar a arte é trocar este JSON, sem mexer no código.
@@ -26,6 +59,10 @@ export const tabuleiroSchema = z
     altura: medida,
     /** O centro de cada casa, da casa 0 (Egito) à casa 50 (Canaã), em ordem. */
     casas: z.array(pontoSchema).length(CASA_FINAL + 1, `precisa de ${CASA_FINAL + 1} casas`),
+    /** Formas do terreno, desenhadas na ordem, por cima da areia do deserto. */
+    terreno: z.array(terrenoSchema),
+    rotulos: z.array(rotuloSchema),
+    enfeites: z.array(enfeiteSchema),
   })
   .superRefine((mapa, ctx) => {
     mapa.casas.forEach(({ x, y }, casa) => {

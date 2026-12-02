@@ -19,7 +19,14 @@ function trilhaReta(passo = 40) {
   return Array.from({ length: CASA_FINAL + 1 }, (_, casa) => ({ x: 20 + casa * passo, y: 100 }));
 }
 
-const valido = { largura: 2100, altura: 200, casas: trilhaReta() };
+const valido = {
+  largura: 2100,
+  altura: 200,
+  casas: trilhaReta(),
+  terreno: [],
+  rotulos: [],
+  enfeites: [],
+};
 
 describe('validação do tabuleiro', () => {
   it('aceita um mapa com as 51 casas dentro dele', () => {
@@ -32,6 +39,31 @@ describe('validação do tabuleiro', () => {
     ['com coordenada negativa', { ...valido, casas: [{ x: -1, y: 0 }, ...trilhaReta().slice(1)] }],
   ])('recusa um mapa %s', (_, mapa) => {
     expect(() => validarTabuleiro(mapa)).toThrow();
+  });
+
+  it('aceita a arte do mapa: terreno, rótulos e enfeites', () => {
+    const comArte = {
+      ...valido,
+      terreno: [
+        { tipo: 'agua', caminho: 'M0,0 L100,0 L0,100 Z' },
+        { tipo: 'rio', caminho: 'M10,0 L10,200', largura: 6 },
+      ],
+      rotulos: [{ texto: 'EGITO', x: 50, y: 50, cor: 'terra', tamanho: 18 }],
+      enfeites: [{ tipo: 'piramides', x: 60, y: 80 }],
+    };
+    expect(validarTabuleiro(comArte)).toEqual(comArte);
+  });
+
+  it.each([
+    ['terreno desconhecido', { terreno: [{ tipo: 'lava', caminho: 'M0,0 L1,1' }] }],
+    ['terreno sem caminho', { terreno: [{ tipo: 'agua', caminho: ' ' }] }],
+    [
+      'rótulo de cor desconhecida',
+      { rotulos: [{ texto: 'X', x: 1, y: 1, cor: 'rosa', tamanho: 9 }] },
+    ],
+    ['enfeite desconhecido', { enfeites: [{ tipo: 'dragao', x: 1, y: 1 }] }],
+  ])('recusa arte com %s', (_, arte) => {
+    expect(() => validarTabuleiro({ ...valido, ...arte })).toThrow();
   });
 
   it('recusa casas vizinhas grudadas, que se cobririam no mapa', () => {
