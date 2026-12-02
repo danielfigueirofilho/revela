@@ -78,9 +78,13 @@ export type Estado =
     }
   | ({
       /**
-       * Os palpites acabaram (com acerto ou não), mas ninguém andou ainda.
-       * Aqui entra o roubo, antes da revelação.
+       * A equipe da vez não acertou e as equipes que podem roubar dão um palpite
+       * (ver `equipesQuePodemRoubar`). A equipe leitora registra quem roubou, ou ninguém.
        */
+      fase: 'roubo';
+    } & DadosDaRodada)
+  | ({
+      /** Os palpites (e o roubo, se houve) acabaram, mas ninguém andou ainda. */
       fase: 'fimDosPalpites';
     } & RodadaEncerrada)
   | ({
@@ -92,17 +96,29 @@ export type Estado =
       fase: 'fimDaRodada';
     } & RodadaEncerrada);
 
-/** O que as fases depois dos palpites guardam da rodada. */
-export interface RodadaEncerrada {
+/** O que toda fase depois da preparação guarda: as equipes, quem joga a rodada e a carta. */
+export interface DadosDaRodada {
   equipes: Equipe[];
   equipeDaVez: number;
   equipeLeitora: number;
   baralho: Baralho;
   carta: Carta;
+}
+
+/** O que as fases depois dos palpites guardam da rodada. */
+export interface RodadaEncerrada extends DadosDaRodada {
   resultado: Resultado;
 }
 
-export type Resultado = { tipo: 'acerto'; dica: number; casas: number } | { tipo: 'semAcerto' };
+export type Resultado =
+  | { tipo: 'acerto'; dica: number; casas: number }
+  /** Uma equipe que podia roubar acertou primeiro. `equipe` é o índice dela em `equipes`. */
+  | { tipo: 'roubo'; equipe: number; casas: number }
+  /** Ninguém acertou: nem a equipe da vez, nem no roubo (ou o roubo empatou). */
+  | { tipo: 'semAcerto' };
+
+/** Quantas casas anda a equipe que vence o roubo. */
+export const CASAS_DO_ROUBO = 3;
 
 export const TOTAL_DE_DICAS = 10;
 
@@ -121,7 +137,12 @@ export type Acao =
   | { tipo: 'revelar' }
   /** Aplica o resultado da rodada ao tabuleiro. Só depois da revelação. */
   | { tipo: 'moverPeao' }
-  | { tipo: 'proximaRodada' };
+  | { tipo: 'proximaRodada' }
+  /**
+   * A equipe leitora registra o roubo: o índice, em `equipes`, da primeira equipe
+   * a dizer a resposta certa, ou `null` se ninguém acertou ou se houve empate.
+   */
+  | { tipo: 'registrarRoubo'; equipe: number | null };
 
 export const estadoInicial: Estado = { fase: 'preparacao' };
 
@@ -162,6 +183,17 @@ export function reduzir(estado: Estado, acao: Acao): Estado {
       };
     }
 
+    case 'registrarRoubo': {
+      if (estado.fase !== 'roubo') return estado;
+      if (acao.equipe === null) return encerrarPalpites(estado, { tipo: 'semAcerto' });
+      if (!equipesQuePodemRoubar(estado).includes(acao.equipe)) return estado;
+      return encerrarPalpites(estado, {
+        tipo: 'roubo',
+        equipe: acao.equipe,
+        casas: CASAS_DO_ROUBO,
+      });
+    }
+
     case 'revelar':
       if (estado.fase !== 'fimDosPalpites') return estado;
       return { ...estado, fase: 'revelacao' };
@@ -172,10 +204,7 @@ export function reduzir(estado: Estado, acao: Acao): Estado {
 
     case 'proximaDica':
       if (estado.fase !== 'rodada') return estado;
-      if (estado.dica === TOTAL_DE_DICAS) {
-        // Sem acerto nas 10 dicas. O roubo ainda não existe: ninguém anda.
-        return encerrarPalpites(estado, { tipo: 'semAcerto' });
-      }
+      if (estado.dica === TOTAL_DE_DICAS) return abrirRoubo(estado);
       return { ...estado, dica: estado.dica + 1 };
 
     case 'acertou': {
@@ -187,10 +216,35 @@ export function reduzir(estado: Estado, acao: Acao): Estado {
   }
 }
 
-function encerrarPalpites(
-  rodada: Extract<Estado, { fase: 'rodada' }>,
-  resultado: Resultado,
-): Estado {
+/**
+ * As equipes que podem roubar: as que não são a da vez nem a leitora,
+ * na ordem da partida a partir da leitora. Com 2 equipes, nenhuma.
+ */
+export function equipesQuePodemRoubar({
+  equipes,
+  equipeDaVez,
+  equipeLeitora,
+}: DadosDaRodada): number[] {
+  return Array.from(
+    { length: equipes.length },
+    (_, i) => (equipeLeitora + 1 + i) % equipes.length,
+  ).filter((i) => i !== equipeDaVez && i !== equipeLeitora);
+}
+
+/**
+ * A equipe da vez não acertou: abre o roubo para as outras equipes.
+ * Se nenhuma pode roubar (2 equipes), os palpites acabam sem acerto.
+ * Usado ao errar a dica 10 e, depois, quando o Solo Scripturas falha.
+ */
+export function abrirRoubo(rodada: DadosDaRodada): Estado {
+  if (equipesQuePodemRoubar(rodada).length === 0) {
+    return encerrarPalpites(rodada, { tipo: 'semAcerto' });
+  }
+  const { equipes, equipeDaVez, equipeLeitora, baralho, carta } = rodada;
+  return { fase: 'roubo', equipes, equipeDaVez, equipeLeitora, baralho, carta };
+}
+
+function encerrarPalpites(rodada: DadosDaRodada, resultado: Resultado): Estado {
   return {
     fase: 'fimDosPalpites',
     equipes: rodada.equipes,
@@ -204,9 +258,10 @@ function encerrarPalpites(
 
 /** As equipes depois de aplicar o resultado da rodada: quem acertou anda as casas que ganhou. */
 function moverPeoes({ equipes, equipeDaVez, resultado }: RodadaEncerrada): Equipe[] {
-  if (resultado.tipo !== 'acerto') return equipes;
+  if (resultado.tipo === 'semAcerto') return equipes;
+  const quemAnda = resultado.tipo === 'roubo' ? resultado.equipe : equipeDaVez;
   return equipes.map((equipe, i) =>
-    i === equipeDaVez ? { ...equipe, casa: equipe.casa + resultado.casas } : equipe,
+    i === quemAnda ? { ...equipe, casa: equipe.casa + resultado.casas } : equipe,
   );
 }
 
