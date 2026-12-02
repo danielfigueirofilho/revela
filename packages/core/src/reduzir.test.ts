@@ -27,6 +27,23 @@ function criarCarta(id: string, categoria: Categoria): Carta {
   return { ...carta, id, categoria, resposta: id };
 }
 
+/** Joga `rodadas` rodadas seguidas e devolve os ids das cartas sorteadas, em ordem. */
+function cartasDaPartida(cartas: Carta[], semente: number, rodadas: number): string[] {
+  let estado = reduzir(estadoInicial, {
+    tipo: 'iniciarPartida',
+    equipes: ['Equipe Azul', 'Equipe Vermelha'],
+    cartas,
+    semente,
+  });
+  const ids: string[] = [];
+  for (;;) {
+    if (estado.fase !== 'rodada') throw new Error('a rodada não começou');
+    ids.push(estado.carta.id);
+    if (ids.length === rodadas) return ids;
+    estado = reduzir(reduzir(estado, { tipo: 'acertou' }), { tipo: 'proximaRodada' });
+  }
+}
+
 function aplicar(...acoes: Acao[]): Estado {
   return acoes.reduce(reduzir, estadoInicial);
 }
@@ -72,6 +89,14 @@ describe('sorteio', () => {
     if (estado.fase !== 'rodada') throw new Error('a partida não começou');
     return estado.carta.id;
   }
+
+  it('uma carta nunca se repete na mesma partida', () => {
+    for (let semente = 1; semente <= 20; semente++) {
+      const sorteadas = cartasDaPartida(baralho, semente, baralho.length);
+
+      expect(new Set(sorteadas).size).toBe(baralho.length);
+    }
+  });
 
   it('é previsível: a mesma semente sorteia a mesma carta', () => {
     expect(primeiraCarta(42)).toBe(primeiraCarta(42));

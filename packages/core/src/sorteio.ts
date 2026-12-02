@@ -24,8 +24,9 @@ export interface ResultadoDoSorteio {
 
 /** Sorteia a próxima carta da partida. Função pura: a mesma entrada dá a mesma saída. */
 export function sortearCarta({ cartas, jogadas, semente }: EntradaDoSorteio): ResultadoDoSorteio {
-  const [indice, proximaSemente] = sortearIndice(semente, cartas.length);
-  const carta = cartas[indice];
+  const disponiveis = cartas.filter((carta) => !jogadas.includes(carta.id));
+  const [indice, proximaSemente] = sortearIndice(semente, disponiveis.length);
+  const carta = disponiveis[indice];
   if (!carta) throw new Error('O baralho da partida está vazio.');
   return { carta, jogadas: [...jogadas, carta.id], semente: proximaSemente };
 }

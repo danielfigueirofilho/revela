@@ -61,7 +61,8 @@ export type Acao =
       semente: number;
     }
   | { tipo: 'proximaDica' }
-  | { tipo: 'acertou' };
+  | { tipo: 'acertou' }
+  | { tipo: 'proximaRodada' };
 
 export const estadoInicial: Estado = { fase: 'preparacao' };
 
@@ -99,6 +100,19 @@ export function reduzir(estado: Estado, acao: Acao): Estado {
         i === estado.equipeDaVez ? { ...equipe, casa: equipe.casa + casas } : equipe,
       );
       return encerrarRodada(estado, { tipo: 'acerto', dica: estado.dica, casas }, equipes);
+    }
+
+    case 'proximaRodada': {
+      if (estado.fase !== 'fimDaRodada') return estado;
+      const { carta, jogadas, semente } = sortearCarta(estado.baralho);
+      return {
+        fase: 'rodada',
+        equipes: estado.equipes,
+        equipeDaVez: estado.equipeDaVez,
+        baralho: { ...estado.baralho, jogadas, semente },
+        carta,
+        dica: 1,
+      };
     }
   }
 }
