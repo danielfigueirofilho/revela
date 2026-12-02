@@ -34,7 +34,7 @@ const bezerro: CasaEspecial = {
 };
 
 function iniciar(casasEspeciais: CasaEspecial[], quantasEquipes = 2): Acao {
-  const cores = ['azul', 'vermelha', 'verde', 'amarela'] as const;
+  const cores = ['azul', 'laranja', 'roxa', 'amarela'] as const;
   return {
     tipo: 'iniciarPartida',
     equipes: cores.slice(0, quantasEquipes).map((cor) => ({ cor })),
@@ -131,7 +131,7 @@ describe('aplicar casa', () => {
 
 /** Uma rodada na dica 1, com os peões nas casas dadas e a primeira equipe da vez. */
 function rodadaCom(casas: number[], casasEspeciais: CasaEspecial[] = []): Estado {
-  const cores = ['azul', 'vermelha', 'verde', 'amarela'] as const;
+  const cores = ['azul', 'laranja', 'roxa', 'amarela'] as const;
   return {
     fase: 'rodada',
     equipes: casas.map((casa, i) => ({ nome: `Equipe ${i}`, cor: cores[i] ?? 'azul', casa })),

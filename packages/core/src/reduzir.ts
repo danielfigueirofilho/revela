@@ -13,14 +13,14 @@ export interface Carta {
   dicas: readonly string[];
 }
 
-/** As 4 cores fixas, na ordem em que aparecem na preparação. */
-export const CORES = ['azul', 'vermelha', 'verde', 'amarela'] as const;
+/** As 4 cores fixas, na ordem em que aparecem na preparação (a do protótipo). */
+export const CORES = ['roxa', 'azul', 'laranja', 'amarela'] as const;
 export type Cor = (typeof CORES)[number];
 
 const NOMES_DAS_CORES: Record<Cor, string> = {
+  roxa: 'Roxa',
   azul: 'Azul',
-  vermelha: 'Vermelha',
-  verde: 'Verde',
+  laranja: 'Laranja',
   amarela: 'Amarela',
 };
 
@@ -178,6 +178,19 @@ export type Resultado =
 export const CASAS_DO_ROUBO = 3;
 
 export const TOTAL_DE_DICAS = 10;
+
+/** Quantas casas vale acertar de memória na dica: a dica 1 vale 10 casas, a dica 10 vale 1. */
+export function casasDoAcerto(dica: number): number {
+  return TOTAL_DE_DICAS + 1 - dica;
+}
+
+/**
+ * Quantas casas vale achar a resposta no Solo Scripturas invocado na dica: uma casa a
+ * menos que um acerto de memória na mesma dica (dica 5 = 5 casas, dica 9 = 1).
+ */
+export function casasDoSolo(dica: number): number {
+  return casasDoAcerto(dica) - 1;
+}
 
 /** Canaã: a última casa do tabuleiro. Chegar ou passar dela vence a partida. */
 export const CASA_FINAL = 50;
@@ -370,8 +383,8 @@ function aplicarAcao(estado: Estado, acao: Exclude<Acao, { tipo: 'desfazer' }>):
 
     case 'acertou': {
       if (estado.fase !== 'rodada') return estado;
-      // Dica 1 vale 10 casas, dica 10 vale 1. O peão só anda depois da revelação.
-      const casas = TOTAL_DE_DICAS + 1 - estado.dica;
+      // O peão só anda depois da revelação.
+      const casas = casasDoAcerto(estado.dica);
       return encerrarPalpites(estado, { tipo: 'acerto', dica: estado.dica, casas });
     }
 
@@ -394,8 +407,7 @@ function aplicarAcao(estado: Estado, acao: Exclude<Acao, { tipo: 'desfazer' }>):
       if (estado.fase !== 'soloScripturas') return estado;
       // Errar ou deixar o tempo acabar perde a vez nesta rodada: o roubo abre para as outras equipes.
       if (acao.resultado !== 'acertou') return abrirRoubo(estado);
-      // Vale uma casa a menos que um acerto de memória na mesma dica: dica 5 = 5 casas, dica 9 = 1.
-      const casas = TOTAL_DE_DICAS - estado.dica;
+      const casas = casasDoSolo(estado.dica);
       return encerrarPalpites(estado, { tipo: 'solo', dica: estado.dica, casas });
     }
 
