@@ -13,6 +13,8 @@ export default function RootLayout() {
       <StatusBar style="dark" />
       <Stack screenOptions={{ contentStyle: { backgroundColor: '#fbf6ec' } }}>
         <Stack.Screen name="index" options={{ title: 'Revela!' }} />
+        <Stack.Screen name="equipes" options={{ title: 'Equipes' }} />
+        <Stack.Screen name="passe" options={{ title: 'Passe o celular' }} />
         <Stack.Screen name="dica" options={{ title: 'Dica' }} />
       </Stack>
     </>

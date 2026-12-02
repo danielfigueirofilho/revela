@@ -5,35 +5,38 @@ import { StyleSheet, Text, View } from 'react-native';
 import { Botao } from '../partida/Botao';
 import { usePartida } from '../partida/usePartida';
 
-const EQUIPES = ['Equipe Azul', 'Equipe Vermelha'];
-
 export default function Inicio() {
   const estado = usePartida((p) => p.estado);
   const despachar = usePartida((p) => p.despachar);
 
-  function iniciarPartida() {
-    despachar({ tipo: 'iniciarPartida', equipes: EQUIPES, carta: cartaFixa });
-    router.replace('/dica');
+  function proximaRodada() {
+    despachar({ tipo: 'proximaRodada', carta: cartaFixa });
+    router.replace('/passe');
+  }
+
+  if (estado.fase === 'fimDaRodada') {
+    return (
+      <View style={styles.tela}>
+        <Text style={styles.titulo}>{descreverResultado(estado)}</Text>
+        {estado.equipes.map((equipe) => (
+          <Text key={equipe.cor} style={styles.casa}>
+            {equipe.nome}: casa {equipe.casa}
+          </Text>
+        ))}
+        <Botao titulo="Próxima rodada" onPress={proximaRodada} />
+        <Botao
+          titulo="Nova partida"
+          variante="secundario"
+          onPress={() => router.push('/equipes')}
+        />
+      </View>
+    );
   }
 
   return (
     <View style={styles.tela}>
-      {estado.fase === 'fimDaRodada' ? (
-        <>
-          <Text style={styles.titulo}>{descreverResultado(estado)}</Text>
-          {estado.equipes.map((equipe) => (
-            <Text key={equipe.nome} style={styles.casa}>
-              {equipe.nome}: casa {equipe.casa}
-            </Text>
-          ))}
-        </>
-      ) : (
-        <Text style={styles.titulo}>Adivinhe o personagem, lugar, coisa ou evento bíblico.</Text>
-      )}
-      <Botao
-        titulo={estado.fase === 'fimDaRodada' ? 'Jogar de novo' : 'Começar'}
-        onPress={iniciarPartida}
-      />
+      <Text style={styles.titulo}>Adivinhe o personagem, lugar, coisa ou evento bíblico.</Text>
+      <Botao titulo="Nova partida" onPress={() => router.push('/equipes')} />
     </View>
   );
 }
