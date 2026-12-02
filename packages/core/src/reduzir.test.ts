@@ -498,6 +498,7 @@ describe('histórico de aparições', () => {
       tipo: 'iniciarPartida',
       equipes: [{ cor: 'azul' }, { cor: 'vermelha' }],
       cartas: pessoas,
+      casasEspeciais: [],
       semente,
       historico,
     });
@@ -547,6 +548,7 @@ describe('histórico de aparições', () => {
         tipo: 'iniciarPartida',
         equipes: [{ cor: 'azul' }, { cor: 'vermelha' }],
         cartas: pessoas,
+        casasEspeciais: [],
         semente,
         historico,
       });
