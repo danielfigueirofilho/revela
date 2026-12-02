@@ -58,6 +58,7 @@ function descreverPalpites(estado: Extract<Estado, { fase: 'fimDosPalpites' }>):
   if (resultado.tipo === 'semAcerto') return 'Ninguém acertou.';
   if (resultado.tipo === 'roubo') return `${estado.equipes[resultado.equipe]?.nome ?? ''} roubou!`;
   const equipeDaVez = estado.equipes[estado.equipeDaVez]?.nome ?? '';
+  if (resultado.tipo === 'solo') return `${equipeDaVez} achou no Solo Scripturas!`;
   return `${equipeDaVez} acertou na dica ${resultado.dica}!`;
 }
 
