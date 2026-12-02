@@ -176,6 +176,17 @@ describe('casa 50 e vitória', () => {
     expect(equipeVencedora(estado)).toBe(0);
   });
 
+  it('a equipe que rouba e chega à casa 50 vence', () => {
+    const roubou = [
+      ...Array.from({ length: 10 }, () => ({ tipo: 'proximaDica' }) as const),
+      { tipo: 'registrarRoubo', equipe: 2 } as const,
+      ...revelarEMover,
+    ].reduce(reduzir, rodadaCom([30, 20, 48]));
+
+    expect(roubou).toHaveProperty('equipes.2.casa', 50);
+    expect(equipeVencedora(roubou)).toBe(2);
+  });
+
   it('um efeito de casa que leva à casa 50 ou além vence, no meio da rodada', () => {
     const jordao: CasaEspecial = { ...marVermelho, casa: 46, efeito: { tipo: 'ande', casas: 5 } };
 
