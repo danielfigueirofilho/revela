@@ -7,7 +7,7 @@ import {
   type Cor,
   type EquipePreparada,
 } from '@revela/core';
-import { cartaFixa } from '@revela/content';
+import { cartas } from '@revela/content';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
@@ -52,7 +52,9 @@ export default function Equipes() {
   }
 
   function iniciarPartida() {
-    despachar({ tipo: 'iniciarPartida', equipes, carta: cartaFixa });
+    // Uma semente nova por partida: cada partida sorteia as cartas numa ordem diferente.
+    const semente = Math.floor(Math.random() * 2 ** 31);
+    despachar({ tipo: 'iniciarPartida', equipes, cartas, semente });
     router.replace('/passe');
   }
 

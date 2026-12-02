@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { estadoInicial, reduzir, type Acao, type Carta, type Estado } from './index';
+import {
+  estadoInicial,
+  reduzir,
+  type Acao,
+  type Carta,
+  type Categoria,
+  type Estado,
+} from './index';
 
 const carta: Carta = {
   id: 'teste',
@@ -12,8 +19,30 @@ const carta: Carta = {
 const iniciar: Acao = {
   tipo: 'iniciarPartida',
   equipes: [{ cor: 'azul' }, { cor: 'vermelha' }],
-  carta,
+  cartas: [carta],
+  semente: 1,
 };
+
+function criarCarta(id: string, categoria: Categoria): Carta {
+  return { ...carta, id, categoria, resposta: id };
+}
+
+/** Joga `rodadas` rodadas seguidas e devolve os ids das cartas sorteadas, em ordem. */
+function cartasDaPartida(cartas: Carta[], semente: number, rodadas: number): string[] {
+  let estado = reduzir(estadoInicial, {
+    tipo: 'iniciarPartida',
+    equipes: [{ cor: 'azul' }, { cor: 'vermelha' }],
+    cartas,
+    semente,
+  });
+  const ids: string[] = [];
+  for (;;) {
+    if (estado.fase !== 'rodada') throw new Error('a rodada não começou');
+    ids.push(estado.carta.id);
+    if (ids.length === rodadas) return ids;
+    estado = reduzir(reduzir(estado, { tipo: 'acertou' }), { tipo: 'proximaRodada' });
+  }
+}
 
 function aplicar(...acoes: Acao[]): Estado {
   return acoes.reduce(reduzir, estadoInicial);
@@ -25,7 +54,7 @@ function errarDicas(quantas: number): Acao[] {
 
 describe('iniciar partida', () => {
   it('começa a rodada na dica 1, com todos os peões na casa 0', () => {
-    expect(aplicar(iniciar)).toEqual({
+    expect(aplicar(iniciar)).toMatchObject({
       fase: 'rodada',
       equipes: [
         { nome: 'Equipe Azul', cor: 'azul', casa: 0 },
@@ -39,12 +68,104 @@ describe('iniciar partida', () => {
   });
 });
 
+describe('sorteio', () => {
+  const baralho: Carta[] = [
+    criarCarta('pedro', 'pessoa'),
+    criarCarta('rute', 'pessoa'),
+    criarCarta('jerico', 'lugar'),
+    criarCarta('betel', 'lugar'),
+    criarCarta('mana', 'coisa'),
+    criarCarta('arca', 'coisa'),
+    criarCarta('pascoa', 'evento'),
+    criarCarta('exodo', 'evento'),
+  ];
+
+  function primeiraCarta(semente: number): string {
+    const estado = reduzir(estadoInicial, {
+      tipo: 'iniciarPartida',
+      equipes: [{ cor: 'azul' }, { cor: 'vermelha' }],
+      cartas: baralho,
+      semente,
+    });
+    if (estado.fase !== 'rodada') throw new Error('a partida não começou');
+    return estado.carta.id;
+  }
+
+  it('uma carta nunca se repete na mesma partida', () => {
+    for (let semente = 1; semente <= 20; semente++) {
+      const sorteadas = cartasDaPartida(baralho, semente, baralho.length);
+
+      expect(new Set(sorteadas).size).toBe(baralho.length);
+    }
+  });
+
+  it('sorteia primeiro a categoria, e depois uma carta dela', () => {
+    // 1 carta de pessoa e 3 de lugar: com a categoria sorteada antes,
+    // a pessoa sai primeiro em cerca de metade das partidas, e não em um quarto.
+    const desigual = [
+      criarCarta('pedro', 'pessoa'),
+      criarCarta('jerico', 'lugar'),
+      criarCarta('betel', 'lugar'),
+      criarCarta('sinai', 'lugar'),
+    ];
+    const partidas = 400;
+    let pessoaPrimeiro = 0;
+    for (let semente = 1; semente <= partidas; semente++) {
+      if (cartasDaPartida(desigual, semente, 1)[0] === 'pedro') pessoaPrimeiro++;
+    }
+
+    expect(pessoaPrimeiro / partidas).toBeGreaterThan(0.4);
+    expect(pessoaPrimeiro / partidas).toBeLessThan(0.6);
+  });
+
+  it('só sorteia categorias que ainda têm cartas na partida', () => {
+    // Depois que a única carta de lugar sai, só resta sortear pessoa.
+    const desigual = [
+      criarCarta('pedro', 'pessoa'),
+      criarCarta('rute', 'pessoa'),
+      criarCarta('jerico', 'lugar'),
+    ];
+    for (let semente = 1; semente <= 50; semente++) {
+      const sorteadas = cartasDaPartida(desigual, semente, desigual.length);
+
+      expect([...sorteadas].sort()).toEqual(['jerico', 'pedro', 'rute']);
+    }
+  });
+
+  it('quando todas as cartas se esgotam, as já jogadas voltam ao sorteio', () => {
+    const pequeno = [
+      criarCarta('pedro', 'pessoa'),
+      criarCarta('jerico', 'lugar'),
+      criarCarta('mana', 'coisa'),
+    ];
+    for (let semente = 1; semente <= 20; semente++) {
+      const sorteadas = cartasDaPartida(pequeno, semente, 6);
+
+      // A segunda volta também não repete carta até esgotar de novo.
+      expect([...sorteadas.slice(0, 3)].sort()).toEqual(['jerico', 'mana', 'pedro']);
+      expect([...sorteadas.slice(3)].sort()).toEqual(['jerico', 'mana', 'pedro']);
+    }
+  });
+
+  it('é previsível: a mesma semente sorteia a mesma carta', () => {
+    expect(primeiraCarta(42)).toBe(primeiraCarta(42));
+  });
+
+  it('sorteia cartas diferentes do baralho conforme a semente', () => {
+    const sorteadas = new Set(Array.from({ length: 30 }, (_, i) => primeiraCarta(i + 1)));
+
+    expect(sorteadas.size).toBeGreaterThan(1);
+    for (const id of sorteadas) expect(baralho.map((c) => c.id)).toContain(id);
+  });
+});
+
 describe('preparação das equipes', () => {
   it('dá a cada equipe o nome padrão "Equipe <Cor>"', () => {
     const estado = aplicar({
       tipo: 'iniciarPartida',
       equipes: [{ cor: 'verde' }, { cor: 'amarela' }, { cor: 'azul' }, { cor: 'vermelha' }],
-      carta,
+      cartas: [carta],
+      semente: 1,
     });
 
     expect(estado).toHaveProperty('equipes', [
@@ -62,7 +183,8 @@ describe('preparação das equipes', () => {
         { cor: 'azul', nome: 'Os Levitas' },
         { cor: 'verde', nome: '   ' },
       ],
-      carta,
+      cartas: [carta],
+      semente: 1,
     });
 
     expect(estado).toHaveProperty('equipes', [
@@ -84,7 +206,8 @@ describe('quantidade e cores das equipes', () => {
     const estado = aplicar({
       tipo: 'iniciarPartida',
       equipes: quatroCores.slice(0, quantas),
-      carta,
+      cartas: [carta],
+      semente: 1,
     });
 
     expect(estado.fase).toBe('rodada');
@@ -95,16 +218,17 @@ describe('quantidade e cores das equipes', () => {
     { quantas: 1, equipes: [{ cor: 'azul' }] },
     { quantas: 5, equipes: [...quatroCores, { cor: 'azul' }] },
   ] as const)('não começa a partida com $quantas equipe(s)', ({ equipes }) => {
-    expect(aplicar({ tipo: 'iniciarPartida', equipes: [...equipes], carta })).toEqual(
-      estadoInicial,
-    );
+    expect(
+      aplicar({ tipo: 'iniciarPartida', equipes: [...equipes], cartas: [carta], semente: 1 }),
+    ).toEqual(estadoInicial);
   });
 
   it('não começa a partida se duas equipes têm a mesma cor', () => {
     const estado = aplicar({
       tipo: 'iniciarPartida',
       equipes: [{ cor: 'azul' }, { cor: 'verde' }, { cor: 'azul', nome: 'Outra' }],
-      carta,
+      cartas: [carta],
+      semente: 1,
     });
 
     expect(estado).toEqual(estadoInicial);
@@ -113,7 +237,7 @@ describe('quantidade e cores das equipes', () => {
 
 describe('acertou', () => {
   it('na dica 1, a equipe da vez anda 10 casas e a rodada termina', () => {
-    expect(aplicar(iniciar, { tipo: 'acertou' })).toEqual({
+    expect(aplicar(iniciar, { tipo: 'acertou' })).toMatchObject({
       fase: 'fimDaRodada',
       equipes: [
         { nome: 'Equipe Azul', cor: 'azul', casa: 10 },
@@ -141,7 +265,7 @@ describe('próxima dica', () => {
 
 describe('fim das dicas', () => {
   it('errar a dica 10 encerra a rodada sem ninguém andar', () => {
-    expect(aplicar(iniciar, ...errarDicas(10))).toEqual({
+    expect(aplicar(iniciar, ...errarDicas(10))).toMatchObject({
       fase: 'fimDaRodada',
       equipes: [
         { nome: 'Equipe Azul', cor: 'azul', casa: 0 },
@@ -198,14 +322,15 @@ describe('alternância das rodadas', () => {
     let estado = aplicar({
       tipo: 'iniciarPartida',
       equipes: todas.slice(0, quantasEquipes),
-      carta,
+      cartas: [carta],
+      semente: 1,
     });
     const vezes: [number, number][] = [];
     for (let i = 0; i < rodadas; i++) {
       if (estado.fase !== 'rodada') throw new Error(`fase inesperada: ${estado.fase}`);
       vezes.push([estado.equipeDaVez, estado.equipeLeitora]);
       estado = reduzir(estado, { tipo: 'acertou' });
-      estado = reduzir(estado, { tipo: 'proximaRodada', carta });
+      estado = reduzir(estado, { tipo: 'proximaRodada' });
     }
     return vezes;
   }
@@ -238,17 +363,24 @@ describe('alternância das rodadas', () => {
     ]);
   });
 
-  it('a próxima rodada começa na dica 1 com a nova carta, mantendo a ordem e as casas', () => {
+  it('a próxima rodada começa na dica 1 com uma nova carta, mantendo a ordem e as casas', () => {
     const outraCarta: Carta = { ...carta, id: 'outra', resposta: 'Outra' };
+    const inicio = aplicar({
+      tipo: 'iniciarPartida',
+      equipes: todas.slice(0, 3),
+      cartas: [carta, outraCarta],
+      semente: 1,
+    });
+    if (inicio.fase !== 'rodada') throw new Error('a partida não começou');
+    const naoSorteada = inicio.carta.id === carta.id ? outraCarta : carta;
 
-    const estado = aplicar(
-      { tipo: 'iniciarPartida', equipes: todas.slice(0, 3), carta },
+    const estado = [
       ...errarDicas(2),
-      { tipo: 'acertou' },
-      { tipo: 'proximaRodada', carta: outraCarta },
-    );
+      { tipo: 'acertou' } as const,
+      { tipo: 'proximaRodada' } as const,
+    ].reduce(reduzir, inicio);
 
-    expect(estado).toEqual({
+    expect(estado).toMatchObject({
       fase: 'rodada',
       equipes: [
         { nome: 'Equipe Azul', cor: 'azul', casa: 8 },
@@ -257,7 +389,7 @@ describe('alternância das rodadas', () => {
       ],
       equipeDaVez: 1,
       equipeLeitora: 2,
-      carta: outraCarta,
+      carta: naoSorteada,
       dica: 1,
     });
   });
@@ -265,6 +397,6 @@ describe('alternância das rodadas', () => {
   it('ignora a próxima rodada enquanto a rodada atual não terminou', () => {
     const emJogo = aplicar(iniciar, ...errarDicas(3));
 
-    expect(reduzir(emJogo, { tipo: 'proximaRodada', carta })).toEqual(emJogo);
+    expect(reduzir(emJogo, { tipo: 'proximaRodada' })).toEqual(emJogo);
   });
 });

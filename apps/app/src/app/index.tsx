@@ -1,5 +1,4 @@
 import type { Estado } from '@revela/core';
-import { cartaFixa } from '@revela/content';
 import { router } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 import { Botao } from '../partida/Botao';
@@ -10,7 +9,7 @@ export default function Inicio() {
   const despachar = usePartida((p) => p.despachar);
 
   function proximaRodada() {
-    despachar({ tipo: 'proximaRodada', carta: cartaFixa });
+    despachar({ tipo: 'proximaRodada' });
     router.replace('/passe');
   }
 

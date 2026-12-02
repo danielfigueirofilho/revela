@@ -1,3 +1,5 @@
+import { sortearCarta } from './sorteio';
+
 export type Categoria = 'pessoa' | 'lugar' | 'coisa' | 'evento';
 
 export interface Carta {
@@ -39,6 +41,15 @@ export function equipesValidas(equipes: readonly EquipePreparada[]): boolean {
   );
 }
 
+/** As cartas da partida e o que o sorteio precisa lembrar entre as rodadas. */
+export interface Baralho {
+  cartas: readonly Carta[];
+  /** Ids das cartas que já saíram na partida, desde a última vez que todas se esgotaram. */
+  jogadas: readonly string[];
+  /** Semente do próximo sorteio. */
+  semente: number;
+}
+
 export interface Equipe {
   nome: string;
   cor: Cor;
@@ -60,6 +71,7 @@ export type Estado =
       equipeDaVez: number;
       /** Índice, em `equipes`, da equipe leitora: sempre a seguinte, na ordem, à da vez. */
       equipeLeitora: number;
+      baralho: Baralho;
       carta: Carta;
       /** Número da dica atual, de 1 a 10. */
       dica: number;
@@ -69,6 +81,7 @@ export type Estado =
       equipes: Equipe[];
       equipeDaVez: number;
       equipeLeitora: number;
+      baralho: Baralho;
       carta: Carta;
       resultado: Resultado;
     };
@@ -78,17 +91,29 @@ export type Resultado = { tipo: 'acerto'; dica: number; casas: number } | { tipo
 export const TOTAL_DE_DICAS = 10;
 
 export type Acao =
-  | { tipo: 'iniciarPartida'; equipes: EquipePreparada[]; carta: Carta }
+  | {
+      tipo: 'iniciarPartida';
+      equipes: EquipePreparada[];
+      /** Todas as cartas que podem sair na partida. */
+      cartas: readonly Carta[];
+      /** Semente do sorteio: a mesma semente repete a mesma sequência de cartas. */
+      semente: number;
+    }
   | { tipo: 'proximaDica' }
   | { tipo: 'acertou' }
-  | { tipo: 'proximaRodada'; carta: Carta };
+  | { tipo: 'proximaRodada' };
 
 export const estadoInicial: Estado = { fase: 'preparacao' };
 
 export function reduzir(estado: Estado, acao: Acao): Estado {
   switch (acao.tipo) {
-    case 'iniciarPartida':
+    case 'iniciarPartida': {
       if (!equipesValidas(acao.equipes)) return estado;
+      const { carta, jogadas, semente } = sortearCarta({
+        cartas: acao.cartas,
+        jogadas: [],
+        semente: acao.semente,
+      });
       return {
         fase: 'rodada',
         equipes: acao.equipes.map(({ cor, nome }) => ({
@@ -97,20 +122,25 @@ export function reduzir(estado: Estado, acao: Acao): Estado {
           casa: 0,
         })),
         ...vezDa(0, acao.equipes.length),
-        carta: acao.carta,
+        baralho: { cartas: acao.cartas, jogadas, semente },
+        carta,
         dica: 1,
       };
+    }
 
-    case 'proximaRodada':
+    case 'proximaRodada': {
       if (estado.fase !== 'fimDaRodada') return estado;
+      const { carta, jogadas, semente } = sortearCarta(estado.baralho);
       // A ordem das equipes não muda: a vez passa para a seguinte.
       return {
         fase: 'rodada',
         equipes: estado.equipes,
         ...vezDa(estado.equipeDaVez + 1, estado.equipes.length),
-        carta: acao.carta,
+        baralho: { ...estado.baralho, jogadas, semente },
+        carta,
         dica: 1,
       };
+    }
 
     case 'proximaDica':
       if (estado.fase !== 'rodada') return estado;
@@ -142,6 +172,7 @@ function encerrarRodada(
     equipes,
     equipeDaVez: rodada.equipeDaVez,
     equipeLeitora: rodada.equipeLeitora,
+    baralho: rodada.baralho,
     carta: rodada.carta,
     resultado,
   };
