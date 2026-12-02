@@ -1,10 +1,12 @@
-import { Pressable, StyleSheet, Text } from 'react-native';
+import { Pressable, StyleSheet } from 'react-native';
+import Svg, { Path } from 'react-native-svg';
 import { usePartida } from './usePartida';
 
 /**
  * Botão redondo, no canto superior esquerdo das telas dos palpites, que volta a
- * última ação da rodada. Fica apagado no começo da rodada, quando não há o que desfazer.
- * A tela de cada fase redireciona para a tela certa depois de desfazer.
+ * última ação da rodada (protótipo: "03 · Dica"). Fica apagado no começo da rodada,
+ * quando não há o que desfazer. A tela de cada fase redireciona para a tela certa
+ * depois de desfazer.
  */
 export function Desfazer() {
   const pode = usePartida((p) => 'anteriores' in p.estado && !!p.estado.anteriores?.length);
@@ -23,36 +25,55 @@ export function Desfazer() {
         pressed && styles.pressionado,
       ]}
     >
-      <Text style={styles.icone}>↶</Text>
+      <IconeDesfazer />
     </Pressable>
   );
 }
+
+/** Seta de desfazer (forma do "undo-2" do Lucide, ISC). */
+function IconeDesfazer() {
+  return (
+    <Svg
+      width={22}
+      height={22}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke={COR_DO_ICONE}
+      strokeWidth={2.5}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <Path d="M9 14 4 9l5-5" />
+      <Path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11" />
+    </Svg>
+  );
+}
+
+const COR_DO_ICONE = '#6b4a2f';
+const BORDA = '#c9b48f';
 
 const styles = StyleSheet.create({
   botao: {
     position: 'absolute',
     top: 16,
     left: 16,
-    width: 48,
-    height: 48,
-    borderRadius: 24,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     borderWidth: 2,
-    borderColor: '#8a4b1f',
-    backgroundColor: '#fffaf0',
+    // A borda de baixo mais grossa dá o relevo dos botões do protótipo.
+    borderBottomWidth: 4,
+    borderColor: BORDA,
+    backgroundColor: '#fffcf5',
     alignItems: 'center',
     justifyContent: 'center',
     zIndex: 1,
   },
   desabilitado: {
-    opacity: 0.3,
+    opacity: 0.35,
   },
   pressionado: {
-    opacity: 0.7,
-  },
-  icone: {
-    fontSize: 26,
-    lineHeight: 30,
-    fontWeight: '700',
-    color: '#8a4b1f',
+    borderBottomWidth: 2,
+    transform: [{ translateY: 2 }],
   },
 });
