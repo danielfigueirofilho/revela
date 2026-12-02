@@ -105,6 +105,15 @@ export type Estado =
     }
   | ({
       /**
+       * A equipe da vez trocou o palpite por uma busca de 60 segundos numa Bíblia física.
+       * O cronômetro fica no app; o reducer só recebe o resultado (`resultadoDoSoloScripturas`).
+       */
+      fase: 'soloScripturas';
+      /** A dica em que a equipe invocou o Solo Scripturas, de 5 a 9. */
+      dica: number;
+    } & DadosDaRodada)
+  | ({
+      /**
        * A equipe da vez não acertou e as equipes que podem roubar dão um palpite
        * (ver `equipesQuePodemRoubar`). A equipe leitora registra quem roubou, ou ninguém.
        */
@@ -142,6 +151,8 @@ export interface RodadaEncerrada extends DadosDaRodada {
 
 export type Resultado =
   | { tipo: 'acerto'; dica: number; casas: number }
+  /** A equipe da vez achou a resposta no Solo Scripturas, invocado na dica `dica`. */
+  | { tipo: 'solo'; dica: number; casas: number }
   /** Uma equipe que podia roubar acertou primeiro. `equipe` é o índice dela em `equipes`. */
   | { tipo: 'roubo'; equipe: number; casas: number }
   /** Ninguém acertou: nem a equipe da vez, nem no roubo (ou o roubo empatou). */
@@ -169,6 +180,10 @@ export type Acao =
     }
   | { tipo: 'proximaDica' }
   | { tipo: 'acertou' }
+  /** A equipe da vez troca o palpite da dica atual pela busca na Bíblia. Só da dica 5 à 9. */
+  | { tipo: 'invocarSoloScripturas' }
+  /** A equipe leitora registra como terminou a busca do Solo Scripturas. */
+  | { tipo: 'resultadoDoSoloScripturas'; resultado: ResultadoDoSolo }
   /** Mostra a carta inteira a todas as equipes. Só depois dos palpites. */
   | { tipo: 'revelar' }
   /** Aplica o resultado da rodada ao tabuleiro. Só depois da revelação. */
@@ -185,6 +200,9 @@ export type Acao =
   | { tipo: 'registrarRoubo'; equipe: number | null }
   /** Aplica o efeito da casa especial em que o peão parou. Só no fim da rodada. */
   | { tipo: 'aplicarCasa' };
+
+/** Como terminou o Solo Scripturas: achou a resposta, errou, ou os 60 segundos acabaram. */
+export type ResultadoDoSolo = 'acertou' | 'errou' | 'tempoEsgotado';
 
 export const estadoInicial: Estado = { fase: 'preparacao' };
 
@@ -273,6 +291,30 @@ export function reduzir(estado: Estado, acao: Acao): Estado {
       return encerrarPalpites(estado, { tipo: 'acerto', dica: estado.dica, casas });
     }
 
+    case 'invocarSoloScripturas': {
+      if (!soloScripturasDisponivel(estado)) return estado;
+      const { equipes, equipeDaVez, equipeLeitora, baralho, carta, casasEspeciais, dica } = estado;
+      return {
+        fase: 'soloScripturas',
+        equipes,
+        equipeDaVez,
+        equipeLeitora,
+        baralho,
+        carta,
+        casasEspeciais,
+        dica,
+      };
+    }
+
+    case 'resultadoDoSoloScripturas': {
+      if (estado.fase !== 'soloScripturas') return estado;
+      // Errar ou deixar o tempo acabar perde a vez nesta rodada: o roubo abre para as outras equipes.
+      if (acao.resultado !== 'acertou') return abrirRoubo(estado);
+      // Vale uma casa a menos que um acerto de memória na mesma dica: dica 5 = 5 casas, dica 9 = 1.
+      const casas = TOTAL_DE_DICAS - estado.dica;
+      return encerrarPalpites(estado, { tipo: 'solo', dica: estado.dica, casas });
+    }
+
     case 'aplicarCasa': {
       if (estado.fase !== 'fimDaRodada' || !estado.efeitoPendente) return estado;
       const { equipe: quem, casaEspecial } = estado.efeitoPendente;
@@ -292,6 +334,24 @@ export function reduzir(estado: Estado, acao: Acao): Estado {
       return aplicado;
     }
   }
+}
+
+/** A primeira e a última dica em que a equipe da vez pode invocar o Solo Scripturas. */
+export const PRIMEIRA_DICA_DO_SOLO = 5;
+export const ULTIMA_DICA_DO_SOLO = 9;
+
+/**
+ * Se a equipe da vez pode trocar o palpite pelo Solo Scripturas: só durante os palpites,
+ * da dica 5 à 9. Na dica 10 ele valeria 0 casas.
+ */
+export function soloScripturasDisponivel(
+  estado: Estado,
+): estado is Extract<Estado, { fase: 'rodada' }> {
+  return (
+    estado.fase === 'rodada' &&
+    estado.dica >= PRIMEIRA_DICA_DO_SOLO &&
+    estado.dica <= ULTIMA_DICA_DO_SOLO
+  );
 }
 
 /**
@@ -372,7 +432,7 @@ function moverPeoes(rodada: RodadaEncerrada): Equipe[] {
 
 /** Índice da equipe que anda com o resultado da rodada: a da vez, se acertou, ou a que roubou. */
 function quemAnda({ equipeDaVez, resultado }: RodadaEncerrada): number | undefined {
-  if (resultado.tipo === 'acerto') return equipeDaVez;
+  if (resultado.tipo === 'acerto' || resultado.tipo === 'solo') return equipeDaVez;
   if (resultado.tipo === 'roubo') return resultado.equipe;
   return undefined;
 }

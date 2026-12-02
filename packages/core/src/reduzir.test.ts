@@ -3,8 +3,10 @@ import {
   equipesQuePodemRoubar,
   estadoInicial,
   reduzir,
+  soloScripturasDisponivel,
   type Acao,
   type Carta,
+  type CasaEspecial,
   type Categoria,
   type Estado,
   type Historico,
@@ -611,6 +613,124 @@ describe('roubo', () => {
 
     expect(estado).toMatchObject({ fase: 'rodada', equipeDaVez: 1, equipeLeitora: 2 });
     expect(casas(estado)).toEqual([0, 0, 0, 3]);
+  });
+});
+
+describe('Solo Scripturas', () => {
+  it('na dica 5, a equipe da vez troca o palpite pela busca na Bíblia', () => {
+    expect(aplicar(iniciar, ...errarDicas(4), { tipo: 'invocarSoloScripturas' })).toMatchObject({
+      fase: 'soloScripturas',
+      equipeDaVez: 0,
+      equipeLeitora: 1,
+      dica: 5,
+    });
+  });
+
+  it.each([1, 4, 10])('não está disponível na dica %i', (dica) => {
+    const rodada = aplicar(iniciar, ...errarDicas(dica - 1));
+
+    expect(soloScripturasDisponivel(rodada)).toBe(false);
+    expect(reduzir(rodada, { tipo: 'invocarSoloScripturas' })).toEqual(rodada);
+  });
+
+  it.each([5, 7, 9])('está disponível na dica %i', (dica) => {
+    expect(soloScripturasDisponivel(aplicar(iniciar, ...errarDicas(dica - 1)))).toBe(true);
+  });
+
+  it.each([
+    { dica: 5, casas: 5 },
+    { dica: 6, casas: 4 },
+    { dica: 9, casas: 1 },
+  ])('acertar na dica $dica anda $casas casas, só depois da revelação', ({ dica, casas: anda }) => {
+    const acertou = aplicar(
+      iniciar,
+      ...errarDicas(dica - 1),
+      { tipo: 'invocarSoloScripturas' },
+      { tipo: 'resultadoDoSoloScripturas', resultado: 'acertou' },
+    );
+
+    expect(acertou).toMatchObject({
+      fase: 'fimDosPalpites',
+      resultado: { tipo: 'solo', dica, casas: anda },
+    });
+    expect(casas(acertou)).toEqual([0, 0]);
+    expect(casas(revelarEMover.reduce(reduzir, acertou))).toEqual([anda, 0]);
+  });
+
+  describe.each(['errou', 'tempoEsgotado'] as const)('quando o Solo termina em %s', (resultado) => {
+    const quatro: Acao = {
+      ...iniciar,
+      equipes: [{ cor: 'azul' }, { cor: 'vermelha' }, { cor: 'verde' }, { cor: 'amarela' }],
+    };
+    const falhar: Acao[] = [
+      ...errarDicas(6),
+      { tipo: 'invocarSoloScripturas' },
+      { tipo: 'resultadoDoSoloScripturas', resultado },
+    ];
+
+    it('com 4 equipes, abre o roubo para as que não são a da vez nem a leitora', () => {
+      const estado = aplicar(quatro, ...falhar);
+
+      expect(estado).toMatchObject({ fase: 'roubo', equipeDaVez: 0, equipeLeitora: 1 });
+      expect(equipesQuePodemRoubar(emRoubo(estado))).toEqual([2, 3]);
+      expect(
+        casas(aplicar(quatro, ...falhar, { tipo: 'registrarRoubo', equipe: 2 }, ...revelarEMover)),
+      ).toEqual([0, 0, 3, 0]);
+    });
+
+    it('com 2 equipes, vai direto para a revelação e ninguém anda', () => {
+      const estado = aplicar(iniciar, ...falhar);
+
+      expect(estado).toMatchObject({ fase: 'fimDosPalpites', resultado: { tipo: 'semAcerto' } });
+      expect(casas(revelarEMover.reduce(reduzir, estado))).toEqual([0, 0]);
+    });
+  });
+
+  it('só vale uma vez por rodada: durante a busca, só o resultado do Solo conta', () => {
+    const solo = aplicar(iniciar, ...errarDicas(4), { tipo: 'invocarSoloScripturas' });
+
+    expect(soloScripturasDisponivel(solo)).toBe(false);
+    for (const acao of [
+      { tipo: 'invocarSoloScripturas' },
+      { tipo: 'proximaDica' },
+      { tipo: 'acertou' },
+      { tipo: 'revelar' },
+      { tipo: 'moverPeao' },
+      { tipo: 'proximaRodada' },
+      { tipo: 'registrarRoubo', equipe: null },
+    ] as const) {
+      expect(reduzir(solo, acao)).toEqual(solo);
+    }
+  });
+
+  it('fora do Solo, o resultado do Solo é ignorado', () => {
+    const rodada = aplicar(iniciar, ...errarDicas(4));
+
+    expect(reduzir(rodada, { tipo: 'resultadoDoSoloScripturas', resultado: 'acertou' })).toEqual(
+      rodada,
+    );
+  });
+
+  it('o peão que anda pelo Solo para na casa especial e o efeito fica pendente', () => {
+    const casaEspecial: CasaEspecial = {
+      id: 'mara',
+      casa: 5,
+      efeito: { tipo: 'volte', casas: 2 },
+      frase: 'Águas amargas.',
+      referencia: 'Êx 15:23',
+    };
+    const estado = aplicar(
+      { ...iniciar, casasEspeciais: [casaEspecial] },
+      ...errarDicas(4),
+      { tipo: 'invocarSoloScripturas' },
+      { tipo: 'resultadoDoSoloScripturas', resultado: 'acertou' },
+      ...revelarEMover,
+    );
+
+    expect(estado).toMatchObject({
+      fase: 'fimDaRodada',
+      efeitoPendente: { equipe: 0, casaEspecial },
+    });
   });
 });
 
