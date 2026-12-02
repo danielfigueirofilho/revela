@@ -9,8 +9,9 @@ import { usePartida } from '../partida/usePartida';
 import { base, cor, espaco, fonte, juntarSombras, raio, sombra, tipo } from '../tema';
 
 /**
- * Antes de cada rodada: manda entregar o celular à equipe leitora, que lê as dicas,
- * e lembra qual é a equipe da vez. A tela fica na cor da leitora.
+ * Antes de cada rodada: mostra o número da rodada, manda entregar o celular à equipe
+ * leitora, que lê as dicas, e lembra qual é a equipe da vez (e quem perdeu a vez).
+ * A tela fica na cor da leitora.
  */
 export default function Passe() {
   const estado = usePartida((p) => p.estado);
@@ -22,19 +23,15 @@ export default function Passe() {
   if (!daVez || !leitora) return <Redirect href="/" />;
 
   const perderam = (estado.perderamAVez ?? [])
-    .map((i) => estado.equipes[i]?.nome)
-    .filter((nome) => nome !== undefined);
+    .map((i) => estado.equipes[i])
+    .filter((equipe) => equipe !== undefined);
 
   return (
     <Tela fundo={cor.equipe[leitora.cor]} atras={<Raios />}>
       <View style={styles.topo}>
-        {perderam.length > 0 && (
-          <View style={styles.selo}>
-            <Text style={styles.textoDoSelo}>
-              {perderam.join(' e ')} {perderam.length > 1 ? 'perderam' : 'perdeu'} a vez
-            </Text>
-          </View>
-        )}
+        <View style={styles.selo}>
+          <Text style={styles.textoDoSelo}>Rodada {estado.rodada}</Text>
+        </View>
       </View>
 
       <View style={styles.centro}>
@@ -63,6 +60,14 @@ export default function Passe() {
           nome={apelido(daVez)}
           papel="é a equipe da vez e responde"
         />
+        {perderam.map((equipe) => (
+          <Papel
+            key={equipe.cor}
+            marca={cor.equipeClara[equipe.cor]}
+            nome={apelido(equipe)}
+            papel="perdeu a vez nesta rodada"
+          />
+        ))}
       </View>
 
       <Botao
@@ -101,7 +106,7 @@ const styles = StyleSheet.create({
     borderRadius: raio.pilula,
     backgroundColor: cor.veu,
   },
-  textoDoSelo: { ...tipo.rotulo, color: cor.textoSobreCor },
+  textoDoSelo: { ...tipo.rotulo, fontSize: 15, letterSpacing: 2.5, color: cor.textoSobreCor },
   centro: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: espaco.pequeno },
   circulo: { borderRadius: 74, marginBottom: espaco.enorme },
   chamada: { fontFamily: fonte.display, fontSize: 18, color: cor.textoSobreCor },

@@ -89,22 +89,14 @@ export interface EfeitoPendente {
 
 export type Estado =
   | { fase: 'preparacao' }
-  | {
+  | ({
       fase: 'rodada';
-      equipes: Equipe[];
-      /** Índice, em `equipes`, da equipe da vez. */
-      equipeDaVez: number;
-      /** Índice, em `equipes`, da equipe leitora: sempre a seguinte, na ordem, à da vez. */
-      equipeLeitora: number;
-      baralho: Baralho;
-      carta: Carta;
       /** Número da dica atual, de 1 a 10. */
       dica: number;
-      casasEspeciais: readonly CasaEspecial[];
       /** Presente só quando alguma equipe foi pulada para chegar a esta rodada. */
       perderamAVez?: number[];
       anteriores?: Passo[];
-    }
+    } & DadosDaRodada)
   | ({
       /**
        * A equipe da vez trocou o palpite por uma busca de 60 segundos numa Bíblia física.
@@ -160,11 +152,28 @@ export type Passo =
 /** O que toda fase depois da preparação guarda: as equipes, quem joga a rodada e a carta. */
 export interface DadosDaRodada {
   equipes: Equipe[];
+  /** Índice, em `equipes`, da equipe da vez. */
   equipeDaVez: number;
+  /** Índice, em `equipes`, da equipe leitora: sempre a seguinte, na ordem, à da vez. */
   equipeLeitora: number;
   baralho: Baralho;
   carta: Carta;
   casasEspeciais: readonly CasaEspecial[];
+  /** Número da rodada na partida: 1 na primeira, e cada próxima rodada soma 1. */
+  rodada: number;
+}
+
+/** Só os `DadosDaRodada` de uma fase, sem o que é próprio dela (dica, resultado, pilha...). */
+function dadosDaRodada({
+  equipes,
+  equipeDaVez,
+  equipeLeitora,
+  baralho,
+  carta,
+  casasEspeciais,
+  rodada,
+}: DadosDaRodada): DadosDaRodada {
+  return { equipes, equipeDaVez, equipeLeitora, baralho, carta, casasEspeciais, rodada };
 }
 
 /** O que as fases depois dos palpites guardam da rodada. */
@@ -296,14 +305,8 @@ function desfazer(estado: Estado): Estado {
   if (!emPalpites(estado) || !estado.anteriores?.length) return estado;
   const passo = estado.anteriores.at(-1) as Passo;
   const anteriores = estado.anteriores.slice(0, -1);
-  const { equipes, equipeDaVez, equipeLeitora, baralho, carta, casasEspeciais } = estado;
   return {
-    equipes,
-    equipeDaVez,
-    equipeLeitora,
-    baralho,
-    carta,
-    casasEspeciais,
+    ...dadosDaRodada(estado),
     ...passo,
     ...(anteriores.length > 0 && { anteriores }),
   };
@@ -331,6 +334,7 @@ function aplicarAcao(estado: Estado, acao: Exclude<Acao, { tipo: 'desfazer' }>):
         carta,
         dica: 1,
         casasEspeciais: acao.casasEspeciais,
+        rodada: 1,
       };
     }
 
@@ -358,6 +362,7 @@ function aplicarAcao(estado: Estado, acao: Exclude<Acao, { tipo: 'desfazer' }>):
         carta,
         dica: 1,
         casasEspeciais: estado.casasEspeciais,
+        rodada: estado.rodada + 1,
       };
     }
 
@@ -400,16 +405,10 @@ function aplicarAcao(estado: Estado, acao: Exclude<Acao, { tipo: 'desfazer' }>):
 
     case 'invocarSoloScripturas': {
       if (!soloScripturasDisponivel(estado)) return estado;
-      const { equipes, equipeDaVez, equipeLeitora, baralho, carta, casasEspeciais, dica } = estado;
       return {
         fase: 'soloScripturas',
-        equipes,
-        equipeDaVez,
-        equipeLeitora,
-        baralho,
-        carta,
-        casasEspeciais,
-        dica,
+        ...dadosDaRodada(estado),
+        dica: estado.dica,
         inicio: acao.inicio,
       };
     }
@@ -485,8 +484,7 @@ export function abrirRoubo(rodada: DadosDaRodada): Estado {
   if (equipesQuePodemRoubar(rodada).length === 0) {
     return encerrarPalpites(rodada, { tipo: 'semAcerto' });
   }
-  const { equipes, equipeDaVez, equipeLeitora, baralho, carta, casasEspeciais } = rodada;
-  return { fase: 'roubo', equipes, equipeDaVez, equipeLeitora, baralho, carta, casasEspeciais };
+  return { fase: 'roubo', ...dadosDaRodada(rodada) };
 }
 
 /** A casa a que um efeito leva o peão que parou em `casa`, entre a casa 0 e a casa 50. */
@@ -515,16 +513,7 @@ function andar(casa: number, casas: number): number {
 
 /** Os palpites acabaram: a rodada vai para a revelação, sem nenhum peão andar ainda. */
 function encerrarPalpites(rodada: DadosDaRodada, resultado: Resultado): Estado {
-  return {
-    fase: 'fimDosPalpites',
-    equipes: rodada.equipes,
-    equipeDaVez: rodada.equipeDaVez,
-    equipeLeitora: rodada.equipeLeitora,
-    baralho: rodada.baralho,
-    carta: rodada.carta,
-    resultado,
-    casasEspeciais: rodada.casasEspeciais,
-  };
+  return { fase: 'fimDosPalpites', ...dadosDaRodada(rodada), resultado };
 }
 
 /** As equipes depois de aplicar o resultado da rodada: quem acertou anda as casas que ganhou. */
@@ -555,13 +544,9 @@ function encerrarRodada(rodada: RodadaEncerrada, equipes: Equipe[], quemAndou?: 
       : rodada.casasEspeciais.find((especial) => especial.casa === equipes[quemAndou]?.casa);
   return {
     fase: 'fimDaRodada',
+    ...dadosDaRodada(rodada),
     equipes,
-    equipeDaVez: rodada.equipeDaVez,
-    equipeLeitora: rodada.equipeLeitora,
-    baralho: rodada.baralho,
-    carta: rodada.carta,
     resultado: rodada.resultado,
-    casasEspeciais: rodada.casasEspeciais,
     ...(quemAndou !== undefined &&
       parouEm && { efeitoPendente: { equipe: quemAndou, casaEspecial: parouEm } }),
   };

@@ -38,6 +38,7 @@ describe('partida salva', () => {
       carta,
       dica: 3,
       casasEspeciais: [],
+      rodada: 1,
       anteriores: [
         { fase: 'rodada', dica: 1 },
         { fase: 'rodada', dica: 2 },

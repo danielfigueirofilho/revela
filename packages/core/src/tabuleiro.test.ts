@@ -141,6 +141,7 @@ function rodadaCom(casas: number[], casasEspeciais: CasaEspecial[] = []): Estado
     carta,
     dica: 1,
     casasEspeciais,
+    rodada: 1,
   };
 }
 

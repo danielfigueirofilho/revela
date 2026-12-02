@@ -498,6 +498,27 @@ describe('alternância das rodadas', () => {
     });
   });
 
+  it('conta as rodadas: a primeira é a rodada 1 e cada próxima rodada soma 1', () => {
+    const umaRodada: Acao[] = [
+      ...errarDicas(5),
+      invocarSolo,
+      { tipo: 'resultadoDoSoloScripturas', resultado: 'errou' },
+      ...revelarEMover,
+      { tipo: 'proximaRodada' },
+    ];
+    const primeira = aplicar(iniciar);
+    const terceira = [...umaRodada, ...umaRodada].reduce(reduzir, primeira);
+
+    expect(primeira).toMatchObject({ fase: 'rodada', rodada: 1 });
+    expect(terceira).toMatchObject({ fase: 'rodada', rodada: 3 });
+    // O número vale a rodada inteira, dos palpites ao tabuleiro, e o desfazer não o perde.
+    let estado = terceira;
+    for (const acao of [...umaRodada.slice(0, -1), { tipo: 'desfazer' } as const]) {
+      estado = reduzir(estado, acao);
+      expect(estado).toHaveProperty('rodada', 3);
+    }
+  });
+
   it('ignora a próxima rodada enquanto a rodada atual não terminou', () => {
     const emJogo = aplicar(iniciar, ...errarDicas(3));
 
