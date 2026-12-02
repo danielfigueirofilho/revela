@@ -13,7 +13,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Botao } from '../partida/Botao';
 import { CirculoDaEquipe } from '../partida/CirculoDaEquipe';
-import { descreverEfeito } from '../partida/efeitos';
+import { descreverEfeito, quantasCasas } from '../partida/efeitos';
 import { usePartida } from '../partida/usePartida';
 import { casaDeOnde, lembrarCasas } from '../tabuleiro/casasLembradas';
 import { CORES_DO_EFEITO } from '../tabuleiro/geometria';
@@ -136,10 +136,6 @@ function quemAndou({ resultado, equipeDaVez }: FimDaRodada): number | null {
   if (resultado.tipo === 'acerto' || resultado.tipo === 'solo') return equipeDaVez;
   if (resultado.tipo === 'roubo') return resultado.equipe;
   return null;
-}
-
-function casas(quantas: number) {
-  return quantas === 1 ? '1 casa' : `${quantas} casas`;
 }
 
 function Banner({
@@ -330,7 +326,7 @@ function IconeDoEfeito({ efeito, tamanho }: { efeito: Efeito; tamanho: number })
 
 function textoDoBotao(efeito: Efeito): string {
   if (efeito.tipo === 'percaAVez') return 'Entendi';
-  return `${efeito.tipo === 'ande' ? 'Andar' : 'Voltar'} ${casas(efeito.casas)}`;
+  return `${efeito.tipo === 'ande' ? 'Andar' : 'Voltar'} ${quantasCasas(efeito.casas)}`;
 }
 
 const styles = StyleSheet.create({

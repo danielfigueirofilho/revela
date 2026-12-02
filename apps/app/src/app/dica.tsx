@@ -6,6 +6,7 @@ import { Botao } from '../partida/Botao';
 import { CirculoDaEquipe } from '../partida/CirculoDaEquipe';
 import { Conferir } from '../partida/Conferir';
 import { Desfazer, TAMANHO_DO_BOTAO_REDONDO } from '../partida/Desfazer';
+import { quantasCasas } from '../partida/efeitos';
 import { EtiquetaDaCategoria, Pilula } from '../partida/Etiquetas';
 import { Tela } from '../partida/Tela';
 import { usePartida } from '../partida/usePartida';
@@ -75,7 +76,7 @@ export default function Dica() {
           <Text style={styles.numero}>{dica}</Text>
           <Text style={styles.total}>/ {TOTAL_DE_DICAS}</Text>
         </View>
-        <Pilula icone={<Estrela tamanho={16} />}>Vale {casasDoAcerto(dica)} casas</Pilula>
+        <Pilula icone={<Estrela tamanho={16} />}>Vale {quantasCasas(casasDoAcerto(dica))}</Pilula>
       </View>
 
       <View
