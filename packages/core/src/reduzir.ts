@@ -51,6 +51,27 @@ export interface EquipePreparada {
   nome?: string;
 }
 
+/** O que acontece com o peão que para numa casa especial. */
+export type Efeito =
+  { tipo: 'ande'; casas: number } | { tipo: 'volte'; casas: number } | { tipo: 'percaAVez' };
+
+/** Uma casa ligada a um evento da jornada do Êxodo. */
+export interface CasaEspecial {
+  id: string;
+  casa: number;
+  efeito: Efeito;
+  /** Frase curta sobre o evento, com palavras próprias (ADR 0001). */
+  frase: string;
+  referencia: string;
+}
+
+/** O efeito da casa especial em que um peão parou, esperando ser aplicado. */
+export interface EfeitoPendente {
+  /** Índice, em `equipes`, da equipe que parou na casa. */
+  equipe: number;
+  casaEspecial: CasaEspecial;
+}
+
 export type Estado =
   | { fase: 'preparacao' }
   | {
@@ -63,6 +84,7 @@ export type Estado =
       carta: Carta;
       /** Número da dica atual, de 1 a 10. */
       dica: number;
+      casasEspeciais: readonly CasaEspecial[];
     }
   | {
       fase: 'fimDaRodada';
@@ -71,6 +93,9 @@ export type Estado =
       equipeLeitora: number;
       carta: Carta;
       resultado: Resultado;
+      casasEspeciais: readonly CasaEspecial[];
+      /** Presente só quando o peão que andou parou numa casa especial. */
+      efeitoPendente?: EfeitoPendente;
     };
 
 export type Resultado = { tipo: 'acerto'; dica: number; casas: number } | { tipo: 'semAcerto' };
@@ -78,7 +103,12 @@ export type Resultado = { tipo: 'acerto'; dica: number; casas: number } | { tipo
 export const TOTAL_DE_DICAS = 10;
 
 export type Acao =
-  | { tipo: 'iniciarPartida'; equipes: EquipePreparada[]; carta: Carta }
+  | {
+      tipo: 'iniciarPartida';
+      equipes: EquipePreparada[];
+      carta: Carta;
+      casasEspeciais: readonly CasaEspecial[];
+    }
   | { tipo: 'proximaDica' }
   | { tipo: 'acertou' }
   | { tipo: 'proximaRodada'; carta: Carta };
@@ -99,6 +129,7 @@ export function reduzir(estado: Estado, acao: Acao): Estado {
         ...vezDa(0, acao.equipes.length),
         carta: acao.carta,
         dica: 1,
+        casasEspeciais: acao.casasEspeciais,
       };
 
     case 'proximaRodada':
@@ -110,6 +141,7 @@ export function reduzir(estado: Estado, acao: Acao): Estado {
         ...vezDa(estado.equipeDaVez + 1, estado.equipes.length),
         carta: acao.carta,
         dica: 1,
+        casasEspeciais: estado.casasEspeciais,
       };
 
     case 'proximaDica':
@@ -127,7 +159,12 @@ export function reduzir(estado: Estado, acao: Acao): Estado {
       const equipes = estado.equipes.map((equipe, i) =>
         i === estado.equipeDaVez ? { ...equipe, casa: equipe.casa + casas } : equipe,
       );
-      return encerrarRodada(estado, { tipo: 'acerto', dica: estado.dica, casas }, equipes);
+      return encerrarRodada(
+        estado,
+        { tipo: 'acerto', dica: estado.dica, casas },
+        equipes,
+        estado.equipeDaVez,
+      );
     }
   }
 }
@@ -136,7 +173,12 @@ function encerrarRodada(
   rodada: Extract<Estado, { fase: 'rodada' }>,
   resultado: Resultado,
   equipes: Equipe[],
+  quemAndou?: number,
 ): Estado {
+  const parouEm =
+    quemAndou === undefined
+      ? undefined
+      : rodada.casasEspeciais.find((especial) => especial.casa === equipes[quemAndou]?.casa);
   return {
     fase: 'fimDaRodada',
     equipes,
@@ -144,6 +186,9 @@ function encerrarRodada(
     equipeLeitora: rodada.equipeLeitora,
     carta: rodada.carta,
     resultado,
+    casasEspeciais: rodada.casasEspeciais,
+    ...(quemAndou !== undefined &&
+      parouEm && { efeitoPendente: { equipe: quemAndou, casaEspecial: parouEm } }),
   };
 }
 

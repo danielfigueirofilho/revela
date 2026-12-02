@@ -52,7 +52,7 @@ export default function Equipes() {
   }
 
   function iniciarPartida() {
-    despachar({ tipo: 'iniciarPartida', equipes, carta: cartaFixa });
+    despachar({ tipo: 'iniciarPartida', equipes, carta: cartaFixa, casasEspeciais: [] });
     router.replace('/passe');
   }
 
