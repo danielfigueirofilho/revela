@@ -529,7 +529,7 @@ function moverPeoes(rodada: RodadaEncerrada): Equipe[] {
 }
 
 /** Índice da equipe que anda com o resultado da rodada: a da vez, se acertou, ou a que roubou. */
-function quemAnda({ equipeDaVez, resultado }: RodadaEncerrada): number | undefined {
+export function quemAnda({ equipeDaVez, resultado }: RodadaEncerrada): number | undefined {
   if (resultado.tipo === 'acerto' || resultado.tipo === 'solo') return equipeDaVez;
   if (resultado.tipo === 'roubo') return resultado.equipe;
   return undefined;
