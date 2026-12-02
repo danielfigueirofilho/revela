@@ -97,6 +97,18 @@ describe('iniciar partida', () => {
       casasEspeciais: [],
     });
   });
+
+  it.each([
+    ['no meio dos palpites', [...errarDicas(5), invocarSolo]],
+    ['no fim de uma rodada', [{ tipo: 'acertou' }, ...revelarEMover, { tipo: 'proximaRodada' }]],
+  ] as [string, Acao[]][])(
+    'começa uma partida limpa mesmo %s de outra, sem herdar nada dela',
+    (_, acoes) => {
+      const outra = aplicar(iniciar, ...errarDicas(2), ...acoes);
+
+      expect(reduzir(outra, iniciar)).toEqual(aplicar(iniciar));
+    },
+  );
 });
 
 describe('sorteio', () => {

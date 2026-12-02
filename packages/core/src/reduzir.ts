@@ -263,6 +263,8 @@ export const estadoInicial: Estado = { fase: 'preparacao' };
 export function reduzir(estado: Estado, acao: Acao): Estado {
   if (acao.tipo === 'desfazer') return desfazer(estado);
   const novo = aplicarAcao(estado, acao);
+  // Uma partida nova começa limpa: nada da partida anterior entra no que se desfaz.
+  if (acao.tipo === 'iniciarPartida') return novo;
   // Toda ação que muda uma fase dos palpites empilha o passo de onde ela saiu.
   if (novo === estado || !emPalpites(estado) || !emPalpites(novo)) return novo;
   return { ...novo, anteriores: [...(estado.anteriores ?? []), passoDe(estado)] };
