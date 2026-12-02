@@ -36,6 +36,8 @@ export default function Inicio() {
     continuarPartidaSalva();
     // No meio da rodada, volta para a tela de passar o celular, que leva à dica atual.
     if (fase === 'rodada') router.replace('/passe');
+    // No Solo Scripturas, o cronômetro recomeça.
+    if (fase === 'soloScripturas') router.replace('/solo');
     // Depois dos palpites, volta para a revelação.
     if (fase === 'roubo') router.replace('/roubo');
     if (fase === 'fimDosPalpites' || fase === 'revelacao') router.replace('/revelacao');
@@ -118,6 +120,9 @@ function descreverResultado(estado: Extract<Estado, { fase: 'fimDaRodada' }>): s
   const casas = resultado.casas === 1 ? '1 casa' : `${resultado.casas} casas`;
   if (resultado.tipo === 'roubo') {
     return `${estado.equipes[resultado.equipe]?.nome ?? ''} roubou e andou ${casas}.`;
+  }
+  if (resultado.tipo === 'solo') {
+    return `${equipeDaVez} achou no Solo Scripturas e andou ${casas}.`;
   }
   return `${equipeDaVez} acertou na dica ${resultado.dica} e andou ${casas}.`;
 }

@@ -1,4 +1,4 @@
-import { TOTAL_DE_DICAS } from '@revela/core';
+import { soloScripturasDisponivel, TOTAL_DE_DICAS } from '@revela/core';
 import { Redirect } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 import { Botao } from '../partida/Botao';
@@ -13,6 +13,7 @@ export default function Dica() {
   const estado = usePartida((p) => p.estado);
   const despachar = usePartida((p) => p.despachar);
 
+  if (estado.fase === 'soloScripturas') return <Redirect href="/solo" />;
   if (estado.fase === 'roubo') return <Redirect href="/roubo" />;
   if (estado.fase === 'fimDosPalpites') return <Redirect href="/revelacao" />;
   if (estado.fase !== 'rodada') return <Redirect href="/" />;
@@ -38,6 +39,13 @@ export default function Dica() {
           onPress={() => despachar({ tipo: 'proximaDica' })}
         />
         <Botao titulo="Acertou!" onPress={() => despachar({ tipo: 'acertou' })} />
+        {soloScripturasDisponivel(estado) && (
+          <Botao
+            titulo="Solo Scripturas (60 s na Bíblia)"
+            variante="secundario"
+            onPress={() => despachar({ tipo: 'invocarSoloScripturas' })}
+          />
+        )}
       </View>
     </View>
   );
