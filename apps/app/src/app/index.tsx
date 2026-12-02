@@ -1,24 +1,17 @@
-import { equipeVencedora, type Estado } from '@revela/core';
-import { router } from 'expo-router';
+import { Redirect, router } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Botao } from '../partida/Botao';
-import { descreverEfeito } from '../partida/efeitos';
 import { haPartidaEmAndamento, usePartida } from '../partida/usePartida';
+import { esquecerCasas } from '../tabuleiro/casasLembradas';
 
 export default function Inicio() {
   const estado = usePartida((p) => p.estado);
   const carregada = usePartida((p) => p.carregada);
   const partidaSalva = usePartida((p) => p.partidaSalva);
-  const despachar = usePartida((p) => p.despachar);
   const continuarPartidaSalva = usePartida((p) => p.continuarPartidaSalva);
   const descartarPartida = usePartida((p) => p.descartarPartida);
   const [confirmandoNovaPartida, setConfirmandoNovaPartida] = useState(false);
-
-  function proximaRodada() {
-    despachar({ tipo: 'proximaRodada' });
-    router.replace('/passe');
-  }
 
   function novaPartida() {
     if (haPartidaEmAndamento(usePartida.getState())) setConfirmandoNovaPartida(true);
@@ -34,6 +27,8 @@ export default function Inicio() {
   function continuar() {
     const fase = partidaSalva?.fase;
     continuarPartidaSalva();
+    // Os peões aparecem parados onde estão: o último movimento ficou na outra sessão.
+    esquecerCasas();
     // No meio da rodada, volta para a tela de passar o celular, que leva à dica atual.
     if (fase === 'rodada') router.replace('/passe');
     // No Solo Scripturas, o cronômetro recomeça.
@@ -41,6 +36,7 @@ export default function Inicio() {
     // Depois dos palpites, volta para a revelação.
     if (fase === 'roubo') router.replace('/roubo');
     if (fase === 'fimDosPalpites' || fase === 'revelacao') router.replace('/revelacao');
+    if (fase === 'fimDaRodada') router.replace('/tabuleiro');
   }
 
   if (!carregada) return <View style={styles.tela} />;
@@ -70,40 +66,8 @@ export default function Inicio() {
     );
   }
 
-  if (estado.fase === 'fimDaRodada') {
-    const { efeitoPendente } = estado;
-    const quemParou = efeitoPendente && estado.equipes[efeitoPendente.equipe];
-    const venceu = equipeVencedora(estado) !== null;
-
-    return (
-      <View style={styles.tela}>
-        <Text style={styles.titulo}>{descreverResultado(estado)}</Text>
-        {estado.equipes.map((equipe) => (
-          <Text key={equipe.cor} style={styles.casa}>
-            {equipe.nome}: casa {equipe.casa}
-          </Text>
-        ))}
-        {efeitoPendente && quemParou ? (
-          <View style={styles.casaEspecial}>
-            <Text style={styles.casa}>
-              {quemParou.nome} parou na casa {efeitoPendente.casaEspecial.casa}:
-            </Text>
-            <Text style={styles.frase}>{efeitoPendente.casaEspecial.frase}</Text>
-            <Text style={styles.referencia}>{efeitoPendente.casaEspecial.referencia}</Text>
-            <Botao
-              titulo={descreverEfeito(efeitoPendente.casaEspecial.efeito)}
-              onPress={() => despachar({ tipo: 'aplicarCasa' })}
-            />
-          </View>
-        ) : venceu ? (
-          <Botao titulo="Ver vitória" onPress={() => router.replace('/vitoria')} />
-        ) : (
-          <Botao titulo="Próxima rodada" onPress={proximaRodada} />
-        )}
-        <Botao titulo="Nova partida" variante="secundario" onPress={novaPartida} />
-      </View>
-    );
-  }
+  // O fim da rodada acontece no tabuleiro.
+  if (estado.fase === 'fimDaRodada') return <Redirect href="/tabuleiro" />;
 
   return (
     <View style={styles.tela}>
@@ -111,20 +75,6 @@ export default function Inicio() {
       <Botao titulo="Nova partida" onPress={novaPartida} />
     </View>
   );
-}
-
-function descreverResultado(estado: Extract<Estado, { fase: 'fimDaRodada' }>): string {
-  const equipeDaVez = estado.equipes[estado.equipeDaVez]?.nome ?? '';
-  const { resultado } = estado;
-  if (resultado.tipo === 'semAcerto') return 'Ninguém acertou. Ninguém anda.';
-  const casas = resultado.casas === 1 ? '1 casa' : `${resultado.casas} casas`;
-  if (resultado.tipo === 'roubo') {
-    return `${estado.equipes[resultado.equipe]?.nome ?? ''} roubou e andou ${casas}.`;
-  }
-  if (resultado.tipo === 'solo') {
-    return `${equipeDaVez} achou no Solo Scripturas e andou ${casas}.`;
-  }
-  return `${equipeDaVez} acertou na dica ${resultado.dica} e andou ${casas}.`;
 }
 
 const styles = StyleSheet.create({
@@ -143,23 +93,6 @@ const styles = StyleSheet.create({
   casa: {
     fontSize: 18,
     color: '#3b2412',
-    textAlign: 'center',
-  },
-  casaEspecial: {
-    gap: 8,
-    padding: 16,
-    borderRadius: 12,
-    backgroundColor: '#f1e4cc',
-  },
-  frase: {
-    fontSize: 20,
-    fontWeight: '600',
-    color: '#3b2412',
-    textAlign: 'center',
-  },
-  referencia: {
-    fontSize: 16,
-    color: '#6b4a2f',
     textAlign: 'center',
   },
 });

@@ -4,6 +4,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Botao } from '../partida/Botao';
 import { Desfazer } from '../partida/Desfazer';
 import { usePartida } from '../partida/usePartida';
+import { lembrarCasas } from '../tabuleiro/casasLembradas';
 
 /**
  * O fim de toda rodada. Primeiro a equipe leitora mostra o celular a todos e
@@ -31,11 +32,12 @@ export default function Revelacao() {
   if (estado.fase === 'roubo') return <Redirect href="/roubo" />;
   if (estado.fase !== 'revelacao') return <Redirect href="/" />;
 
-  const { carta } = estado;
+  const { carta, equipes } = estado;
 
   function moverPeao() {
+    lembrarCasas(equipes);
     despachar({ tipo: 'moverPeao' });
-    router.replace('/');
+    router.replace('/tabuleiro');
   }
 
   return (
