@@ -35,6 +35,8 @@ export default function Inicio() {
     continuarPartidaSalva();
     // No meio da rodada, volta para a tela de passar o celular, que leva à dica atual.
     if (fase === 'rodada') router.replace('/passe');
+    // Depois dos palpites, volta para a revelação.
+    if (fase === 'fimDosPalpites' || fase === 'revelacao') router.replace('/revelacao');
   }
 
   if (!carregada) return <View style={styles.tela} />;

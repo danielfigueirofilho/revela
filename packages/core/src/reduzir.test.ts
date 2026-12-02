@@ -40,13 +40,20 @@ function cartasDaPartida(cartas: Carta[], semente: number, rodadas: number): str
     if (estado.fase !== 'rodada') throw new Error('a rodada não começou');
     ids.push(estado.carta.id);
     if (ids.length === rodadas) return ids;
-    estado = reduzir(reduzir(estado, { tipo: 'acertou' }), { tipo: 'proximaRodada' });
+    estado = [
+      { tipo: 'acertou' } as const,
+      ...revelarEMover,
+      { tipo: 'proximaRodada' } as const,
+    ].reduce(reduzir, estado);
   }
 }
 
 function aplicar(...acoes: Acao[]): Estado {
   return acoes.reduce(reduzir, estadoInicial);
 }
+
+/** O fim de toda rodada: a revelação e, depois dela, o movimento do peão. */
+const revelarEMover: Acao[] = [{ tipo: 'revelar' }, { tipo: 'moverPeao' }];
 
 function errarDicas(quantas: number): Acao[] {
   return Array.from({ length: quantas }, () => ({ tipo: 'proximaDica' }) as const);
@@ -235,9 +242,63 @@ describe('quantidade e cores das equipes', () => {
   });
 });
 
+describe('revelação', () => {
+  it('acertar encerra os palpites sem mover o peão', () => {
+    expect(aplicar(iniciar, { tipo: 'acertou' })).toMatchObject({
+      fase: 'fimDosPalpites',
+      equipes: [
+        { nome: 'Equipe Azul', cor: 'azul', casa: 0 },
+        { nome: 'Equipe Vermelha', cor: 'vermelha', casa: 0 },
+      ],
+      equipeDaVez: 0,
+      equipeLeitora: 1,
+      carta,
+      resultado: { tipo: 'acerto', dica: 1, casas: 10 },
+    });
+  });
+
+  it.each([
+    { como: 'com acerto', palpites: [{ tipo: 'acertou' }] as Acao[] },
+    { como: 'sem acerto', palpites: errarDicas(10) },
+  ])('toda rodada, $como, chega à revelação com os peões ainda parados', ({ palpites }) => {
+    const estado = aplicar(iniciar, ...palpites, { tipo: 'revelar' });
+
+    expect(estado).toMatchObject({ fase: 'revelacao', carta });
+    expect(estado).toHaveProperty('equipes', [
+      { nome: 'Equipe Azul', cor: 'azul', casa: 0 },
+      { nome: 'Equipe Vermelha', cor: 'vermelha', casa: 0 },
+    ]);
+  });
+
+  it('não revela durante os palpites e ignora palpites na revelação', () => {
+    const emJogo = aplicar(iniciar, ...errarDicas(2));
+    const revelada = aplicar(iniciar, { tipo: 'acertou' }, { tipo: 'revelar' });
+
+    expect(reduzir(emJogo, { tipo: 'revelar' })).toEqual(emJogo);
+    for (const tipo of ['acertou', 'proximaDica', 'proximaRodada', 'revelar'] as const) {
+      expect(reduzir(revelada, { tipo })).toEqual(revelada);
+    }
+  });
+});
+
+describe('movimento do peão', () => {
+  it('só acontece depois da revelação', () => {
+    const antes = aplicar(iniciar, { tipo: 'acertou' });
+
+    expect(reduzir(antes, { tipo: 'moverPeao' })).toEqual(antes);
+    expect(aplicar(iniciar, { tipo: 'acertou' }, ...revelarEMover)).toMatchObject({
+      fase: 'fimDaRodada',
+      equipes: [
+        { nome: 'Equipe Azul', cor: 'azul', casa: 10 },
+        { nome: 'Equipe Vermelha', cor: 'vermelha', casa: 0 },
+      ],
+    });
+  });
+});
+
 describe('acertou', () => {
   it('na dica 1, a equipe da vez anda 10 casas e a rodada termina', () => {
-    expect(aplicar(iniciar, { tipo: 'acertou' })).toMatchObject({
+    expect(aplicar(iniciar, { tipo: 'acertou' }, ...revelarEMover)).toMatchObject({
       fase: 'fimDaRodada',
       equipes: [
         { nome: 'Equipe Azul', cor: 'azul', casa: 10 },
@@ -265,7 +326,7 @@ describe('próxima dica', () => {
 
 describe('fim das dicas', () => {
   it('errar a dica 10 encerra a rodada sem ninguém andar', () => {
-    expect(aplicar(iniciar, ...errarDicas(10))).toMatchObject({
+    expect(aplicar(iniciar, ...errarDicas(10), ...revelarEMover)).toMatchObject({
       fase: 'fimDaRodada',
       equipes: [
         { nome: 'Equipe Azul', cor: 'azul', casa: 0 },
@@ -287,7 +348,7 @@ describe('pontuação', () => {
     { dica: 9, casas: 2 },
     { dica: 10, casas: 1 },
   ])('acertar na dica $dica faz a equipe da vez andar $casas casas', ({ dica, casas }) => {
-    const estado = aplicar(iniciar, ...errarDicas(dica - 1), { tipo: 'acertou' });
+    const estado = aplicar(iniciar, ...errarDicas(dica - 1), { tipo: 'acertou' }, ...revelarEMover);
 
     expect(estado).toMatchObject({
       fase: 'fimDaRodada',
@@ -302,7 +363,7 @@ describe('pontuação', () => {
 
 describe('rodada encerrada', () => {
   it('ignora novos toques depois do fim da rodada', () => {
-    const encerrada = aplicar(iniciar, { tipo: 'acertou' });
+    const encerrada = aplicar(iniciar, { tipo: 'acertou' }, ...revelarEMover);
 
     expect(reduzir(encerrada, { tipo: 'acertou' })).toEqual(encerrada);
     expect(reduzir(encerrada, { tipo: 'proximaDica' })).toEqual(encerrada);
@@ -329,8 +390,11 @@ describe('alternância das rodadas', () => {
     for (let i = 0; i < rodadas; i++) {
       if (estado.fase !== 'rodada') throw new Error(`fase inesperada: ${estado.fase}`);
       vezes.push([estado.equipeDaVez, estado.equipeLeitora]);
-      estado = reduzir(estado, { tipo: 'acertou' });
-      estado = reduzir(estado, { tipo: 'proximaRodada' });
+      estado = [
+        { tipo: 'acertou' } as const,
+        ...revelarEMover,
+        { tipo: 'proximaRodada' } as const,
+      ].reduce(reduzir, estado);
     }
     return vezes;
   }
@@ -377,6 +441,7 @@ describe('alternância das rodadas', () => {
     const estado = [
       ...errarDicas(2),
       { tipo: 'acertou' } as const,
+      ...revelarEMover,
       { tipo: 'proximaRodada' } as const,
     ].reduce(reduzir, inicio);
 

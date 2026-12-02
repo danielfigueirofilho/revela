@@ -76,15 +76,31 @@ export type Estado =
       /** Número da dica atual, de 1 a 10. */
       dica: number;
     }
-  | {
+  | ({
+      /**
+       * Os palpites acabaram (com acerto ou não), mas ninguém andou ainda.
+       * Aqui entra o roubo, antes da revelação.
+       */
+      fase: 'fimDosPalpites';
+    } & RodadaEncerrada)
+  | ({
+      /** Todos veem a resposta, os outros nomes, as 10 dicas e a referência. O peão ainda não andou. */
+      fase: 'revelacao';
+    } & RodadaEncerrada)
+  | ({
+      /** Depois da revelação: o peão já andou. */
       fase: 'fimDaRodada';
-      equipes: Equipe[];
-      equipeDaVez: number;
-      equipeLeitora: number;
-      baralho: Baralho;
-      carta: Carta;
-      resultado: Resultado;
-    };
+    } & RodadaEncerrada);
+
+/** O que as fases depois dos palpites guardam da rodada. */
+export interface RodadaEncerrada {
+  equipes: Equipe[];
+  equipeDaVez: number;
+  equipeLeitora: number;
+  baralho: Baralho;
+  carta: Carta;
+  resultado: Resultado;
+}
 
 export type Resultado = { tipo: 'acerto'; dica: number; casas: number } | { tipo: 'semAcerto' };
 
@@ -101,6 +117,10 @@ export type Acao =
     }
   | { tipo: 'proximaDica' }
   | { tipo: 'acertou' }
+  /** Mostra a carta inteira a todas as equipes. Só depois dos palpites. */
+  | { tipo: 'revelar' }
+  /** Aplica o resultado da rodada ao tabuleiro. Só depois da revelação. */
+  | { tipo: 'moverPeao' }
   | { tipo: 'proximaRodada' };
 
 export const estadoInicial: Estado = { fase: 'preparacao' };
@@ -142,11 +162,19 @@ export function reduzir(estado: Estado, acao: Acao): Estado {
       };
     }
 
+    case 'revelar':
+      if (estado.fase !== 'fimDosPalpites') return estado;
+      return { ...estado, fase: 'revelacao' };
+
+    case 'moverPeao':
+      if (estado.fase !== 'revelacao') return estado;
+      return { ...estado, fase: 'fimDaRodada', equipes: moverPeoes(estado) };
+
     case 'proximaDica':
       if (estado.fase !== 'rodada') return estado;
       if (estado.dica === TOTAL_DE_DICAS) {
         // Sem acerto nas 10 dicas. O roubo ainda não existe: ninguém anda.
-        return encerrarRodada(estado, { tipo: 'semAcerto' }, estado.equipes);
+        return encerrarPalpites(estado, { tipo: 'semAcerto' });
       }
       return { ...estado, dica: estado.dica + 1 };
 
@@ -154,28 +182,32 @@ export function reduzir(estado: Estado, acao: Acao): Estado {
       if (estado.fase !== 'rodada') return estado;
       // Dica 1 vale 10 casas, dica 10 vale 1.
       const casas = TOTAL_DE_DICAS + 1 - estado.dica;
-      const equipes = estado.equipes.map((equipe, i) =>
-        i === estado.equipeDaVez ? { ...equipe, casa: equipe.casa + casas } : equipe,
-      );
-      return encerrarRodada(estado, { tipo: 'acerto', dica: estado.dica, casas }, equipes);
+      return encerrarPalpites(estado, { tipo: 'acerto', dica: estado.dica, casas });
     }
   }
 }
 
-function encerrarRodada(
+function encerrarPalpites(
   rodada: Extract<Estado, { fase: 'rodada' }>,
   resultado: Resultado,
-  equipes: Equipe[],
 ): Estado {
   return {
-    fase: 'fimDaRodada',
-    equipes,
+    fase: 'fimDosPalpites',
+    equipes: rodada.equipes,
     equipeDaVez: rodada.equipeDaVez,
     equipeLeitora: rodada.equipeLeitora,
     baralho: rodada.baralho,
     carta: rodada.carta,
     resultado,
   };
+}
+
+/** As equipes depois de aplicar o resultado da rodada: quem acertou anda as casas que ganhou. */
+function moverPeoes({ equipes, equipeDaVez, resultado }: RodadaEncerrada): Equipe[] {
+  if (resultado.tipo !== 'acerto') return equipes;
+  return equipes.map((equipe, i) =>
+    i === equipeDaVez ? { ...equipe, casa: equipe.casa + resultado.casas } : equipe,
+  );
 }
 
 /** A equipe da vez (dada pela posição na ordem, com volta) e a leitora, a seguinte a ela. */
