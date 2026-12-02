@@ -7,7 +7,7 @@ import {
   type Cor,
   type EquipePreparada,
 } from '@revela/core';
-import { cartaFixa } from '@revela/content';
+import { cartaFixa, casasEspeciais } from '@revela/content';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
@@ -52,7 +52,7 @@ export default function Equipes() {
   }
 
   function iniciarPartida() {
-    despachar({ tipo: 'iniciarPartida', equipes, carta: cartaFixa, casasEspeciais: [] });
+    despachar({ tipo: 'iniciarPartida', equipes, carta: cartaFixa, casasEspeciais });
     router.replace('/passe');
   }
 

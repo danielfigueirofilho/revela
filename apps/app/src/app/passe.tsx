@@ -19,6 +19,14 @@ export default function Passe() {
 
   return (
     <View style={styles.tela}>
+      {estado.perderamAVez?.map((i) => {
+        const equipe = estado.equipes[i];
+        return equipe ? (
+          <Text key={equipe.cor} style={styles.rotulo}>
+            {equipe.nome} perdeu a vez.
+          </Text>
+        ) : null;
+      })}
       <Text style={styles.rotulo}>Vez da</Text>
       <Text style={[styles.equipe, { color: CORES_NA_TELA[daVez.cor] }]}>{daVez.nome}</Text>
       <Text style={styles.instrucao}>Passe o celular para a equipe leitora:</Text>

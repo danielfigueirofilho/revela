@@ -1,8 +1,9 @@
-import type { Estado } from '@revela/core';
+import { equipeVencedora, type Estado } from '@revela/core';
 import { cartaFixa } from '@revela/content';
 import { router } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 import { Botao } from '../partida/Botao';
+import { descreverEfeito } from '../partida/efeitos';
 import { usePartida } from '../partida/usePartida';
 
 export default function Inicio() {
@@ -15,6 +16,10 @@ export default function Inicio() {
   }
 
   if (estado.fase === 'fimDaRodada') {
+    const { efeitoPendente } = estado;
+    const quemParou = efeitoPendente && estado.equipes[efeitoPendente.equipe];
+    const venceu = equipeVencedora(estado) !== null;
+
     return (
       <View style={styles.tela}>
         <Text style={styles.titulo}>{descreverResultado(estado)}</Text>
@@ -23,7 +28,23 @@ export default function Inicio() {
             {equipe.nome}: casa {equipe.casa}
           </Text>
         ))}
-        <Botao titulo="Próxima rodada" onPress={proximaRodada} />
+        {efeitoPendente && quemParou ? (
+          <View style={styles.casaEspecial}>
+            <Text style={styles.casa}>
+              {quemParou.nome} parou na casa {efeitoPendente.casaEspecial.casa}:
+            </Text>
+            <Text style={styles.frase}>{efeitoPendente.casaEspecial.frase}</Text>
+            <Text style={styles.referencia}>{efeitoPendente.casaEspecial.referencia}</Text>
+            <Botao
+              titulo={descreverEfeito(efeitoPendente.casaEspecial.efeito)}
+              onPress={() => despachar({ tipo: 'aplicarCasa' })}
+            />
+          </View>
+        ) : venceu ? (
+          <Botao titulo="Ver vitória" onPress={() => router.replace('/vitoria')} />
+        ) : (
+          <Botao titulo="Próxima rodada" onPress={proximaRodada} />
+        )}
         <Botao
           titulo="Nova partida"
           variante="secundario"
@@ -65,6 +86,23 @@ const styles = StyleSheet.create({
   casa: {
     fontSize: 18,
     color: '#3b2412',
+    textAlign: 'center',
+  },
+  casaEspecial: {
+    gap: 8,
+    padding: 16,
+    borderRadius: 12,
+    backgroundColor: '#f1e4cc',
+  },
+  frase: {
+    fontSize: 20,
+    fontWeight: '600',
+    color: '#3b2412',
+    textAlign: 'center',
+  },
+  referencia: {
+    fontSize: 16,
+    color: '#6b4a2f',
     textAlign: 'center',
   },
 });
