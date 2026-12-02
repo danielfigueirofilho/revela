@@ -16,7 +16,10 @@ const efeitoSchema = z.discriminatedUnion('tipo', [
 ]);
 type Efeito = z.infer<typeof efeitoSchema>;
 
-/** Uma casa especial como o autor escreve no JSON. As coordenadas no mapa chegam com o #11. */
+/**
+ * Uma casa especial como o autor escreve no JSON. As coordenadas dela no mapa são as
+ * da casa de mesmo número no tabuleiro (`tabuleiro.json`).
+ */
 export const casaEspecialSchema = z.strictObject({
   /** Identificador estável, em minúsculas e sem acentos (ex: "mar-vermelho"). */
   id: z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, 'use minúsculas sem acento e hífens'),
@@ -28,7 +31,11 @@ export const casaEspecialSchema = z.strictObject({
   /** Frase curta sobre o evento, com palavras próprias (ADR 0001). */
   frase: texto,
   referencia: texto,
+  /** Onde o evento aconteceu, mostrado junto do número da casa (ex: "Cades-Barneia"). */
+  lugar: texto,
 });
+
+export type CasaEspecialDoConteudo = z.infer<typeof casaEspecialSchema>;
 
 /** A casa a que o efeito leva, entre a casa 0 e a casa 50. */
 function destino(casa: number, efeito: Efeito): number {

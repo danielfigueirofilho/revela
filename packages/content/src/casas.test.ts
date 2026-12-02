@@ -8,6 +8,7 @@ const valida = {
   efeito: { tipo: 'ande', casas: 4 },
   frase: 'O mar se abre e o povo atravessa a pé enxuto.',
   referencia: 'Êx 14.21-22',
+  lugar: 'Mar Vermelho',
 };
 
 describe('casas especiais do conteúdo', () => {
@@ -33,10 +34,11 @@ describe('casas especiais do conteúdo', () => {
     }
   });
 
-  it('toda casa tem frase e referência', () => {
+  it('toda casa tem frase, referência e o lugar do evento', () => {
     for (const especial of casasEspeciais) {
       expect(especial.frase.trim()).not.toBe('');
       expect(especial.referencia.trim()).not.toBe('');
+      expect(especial.lugar.trim()).not.toBe('');
     }
   });
 });
@@ -52,6 +54,7 @@ describe('validação das casas especiais', () => {
     ['com efeito de 0 casas', [{ ...valida, efeito: { tipo: 'volte', casas: 0 } }]],
     ['com efeito desconhecido', [{ ...valida, efeito: { tipo: 'pule' } }]],
     ['sem referência', [{ ...valida, referencia: ' ' }]],
+    ['sem lugar', [{ ...valida, lugar: '' }]],
     ['repetindo a casa', [valida, { ...valida, id: 'outra' }]],
     ['repetindo o id', [valida, { ...valida, casa: 20 }]],
     [
