@@ -187,3 +187,13 @@ export const sombra = {
     boxShadow: '0px -6px 24px rgba(60, 40, 20, 0.14)',
   },
 } as const satisfies Record<string, ViewStyle>;
+
+/** Junta várias sombras num estilo só (ex.: a base sólida e a sombra difusa). */
+export function juntarSombras(...estilos: ViewStyle[]): ViewStyle {
+  return {
+    boxShadow: estilos
+      .map((estilo) => estilo.boxShadow)
+      .filter((sombra): sombra is string => typeof sombra === 'string')
+      .join(', '),
+  };
+}

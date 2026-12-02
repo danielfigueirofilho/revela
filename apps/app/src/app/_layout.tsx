@@ -41,6 +41,7 @@ export default function RootLayout() {
         <Stack.Screen name="dica" options={{ title: 'Dica' }} />
         <Stack.Screen name="roubo" options={{ title: 'Roubo' }} />
         <Stack.Screen name="revelacao" options={{ title: 'Revelação' }} />
+        <Stack.Screen name="tabuleiro" options={{ headerShown: false }} />
         <Stack.Screen name="vitoria" options={{ title: 'Vitória' }} />
       </Stack>
     </GestureHandlerRootView>
