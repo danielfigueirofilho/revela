@@ -21,6 +21,7 @@ const iniciar: Acao = {
   equipes: [{ cor: 'azul' }, { cor: 'vermelha' }],
   cartas: [carta],
   semente: 1,
+  casasEspeciais: [],
 };
 
 function criarCarta(id: string, categoria: Categoria): Carta {
@@ -34,6 +35,7 @@ function cartasDaPartida(cartas: Carta[], semente: number, rodadas: number): str
     equipes: [{ cor: 'azul' }, { cor: 'vermelha' }],
     cartas,
     semente,
+    casasEspeciais: [],
   });
   const ids: string[] = [];
   for (;;) {
@@ -71,6 +73,7 @@ describe('iniciar partida', () => {
       equipeLeitora: 1,
       carta,
       dica: 1,
+      casasEspeciais: [],
     });
   });
 });
@@ -93,6 +96,7 @@ describe('sorteio', () => {
       equipes: [{ cor: 'azul' }, { cor: 'vermelha' }],
       cartas: baralho,
       semente,
+      casasEspeciais: [],
     });
     if (estado.fase !== 'rodada') throw new Error('a partida não começou');
     return estado.carta.id;
@@ -173,6 +177,7 @@ describe('preparação das equipes', () => {
       equipes: [{ cor: 'verde' }, { cor: 'amarela' }, { cor: 'azul' }, { cor: 'vermelha' }],
       cartas: [carta],
       semente: 1,
+      casasEspeciais: [],
     });
 
     expect(estado).toHaveProperty('equipes', [
@@ -192,6 +197,7 @@ describe('preparação das equipes', () => {
       ],
       cartas: [carta],
       semente: 1,
+      casasEspeciais: [],
     });
 
     expect(estado).toHaveProperty('equipes', [
@@ -215,6 +221,7 @@ describe('quantidade e cores das equipes', () => {
       equipes: quatroCores.slice(0, quantas),
       cartas: [carta],
       semente: 1,
+      casasEspeciais: [],
     });
 
     expect(estado.fase).toBe('rodada');
@@ -226,7 +233,13 @@ describe('quantidade e cores das equipes', () => {
     { quantas: 5, equipes: [...quatroCores, { cor: 'azul' }] },
   ] as const)('não começa a partida com $quantas equipe(s)', ({ equipes }) => {
     expect(
-      aplicar({ tipo: 'iniciarPartida', equipes: [...equipes], cartas: [carta], semente: 1 }),
+      aplicar({
+        tipo: 'iniciarPartida',
+        equipes: [...equipes],
+        cartas: [carta],
+        semente: 1,
+        casasEspeciais: [],
+      }),
     ).toEqual(estadoInicial);
   });
 
@@ -236,6 +249,7 @@ describe('quantidade e cores das equipes', () => {
       equipes: [{ cor: 'azul' }, { cor: 'verde' }, { cor: 'azul', nome: 'Outra' }],
       cartas: [carta],
       semente: 1,
+      casasEspeciais: [],
     });
 
     expect(estado).toEqual(estadoInicial);
@@ -308,6 +322,7 @@ describe('acertou', () => {
       equipeLeitora: 1,
       carta,
       resultado: { tipo: 'acerto', dica: 1, casas: 10 },
+      casasEspeciais: [],
     });
   });
 });
@@ -336,6 +351,7 @@ describe('fim das dicas', () => {
       equipeLeitora: 1,
       carta,
       resultado: { tipo: 'semAcerto' },
+      casasEspeciais: [],
     });
   });
 });
@@ -385,6 +401,7 @@ describe('alternância das rodadas', () => {
       equipes: todas.slice(0, quantasEquipes),
       cartas: [carta],
       semente: 1,
+      casasEspeciais: [],
     });
     const vezes: [number, number][] = [];
     for (let i = 0; i < rodadas; i++) {
@@ -434,6 +451,7 @@ describe('alternância das rodadas', () => {
       equipes: todas.slice(0, 3),
       cartas: [carta, outraCarta],
       semente: 1,
+      casasEspeciais: [],
     });
     if (inicio.fase !== 'rodada') throw new Error('a partida não começou');
     const naoSorteada = inicio.carta.id === carta.id ? outraCarta : carta;
@@ -456,6 +474,7 @@ describe('alternância das rodadas', () => {
       equipeLeitora: 2,
       carta: naoSorteada,
       dica: 1,
+      casasEspeciais: [],
     });
   });
 

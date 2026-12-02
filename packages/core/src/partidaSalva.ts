@@ -1,4 +1,4 @@
-import type { Estado } from './reduzir';
+import { CASA_FINAL, type Estado } from './reduzir';
 
 /** Transforma o estado inteiro da partida no JSON que vai para o armazenamento local. */
 export function salvarPartida(estado: Estado): string {
@@ -21,15 +21,11 @@ export function partidaParaContinuar(salva: string | null): Estado | null {
 /** Antes de começar ou depois de terminar, não há o que continuar. */
 const FASES_SEM_PARTIDA_EM_ANDAMENTO: readonly string[] = ['preparacao', 'vitoria', 'fimDaPartida'];
 
-/** A casa de chegada: quem chega a ela ou passa dela vence, e a partida acabou. */
-const CASA_DE_CHEGADA = 50;
-
 function alguemChegou(estado: object): boolean {
   const { equipes } = estado as { equipes?: unknown };
   if (!Array.isArray(equipes)) return false;
   return equipes.some(
-    (equipe: { casa?: unknown }) =>
-      typeof equipe?.casa === 'number' && equipe.casa >= CASA_DE_CHEGADA,
+    (equipe: { casa?: unknown }) => typeof equipe?.casa === 'number' && equipe.casa >= CASA_FINAL,
   );
 }
 
