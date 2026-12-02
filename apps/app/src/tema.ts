@@ -98,7 +98,7 @@ export const cor = {
   /** O mapa do tabuleiro. */
   mapa: {
     areia: '#efe3c7',
-    /** As casas comuns da trilha, um tom acima da areia. */
+    /** As casas comuns do caminho, um tom acima da areia. */
     casa: '#f0e4cb',
     casaBase: '#d8c6a1',
     /** A casa 0, no Egito. */

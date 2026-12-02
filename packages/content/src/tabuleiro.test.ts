@@ -14,15 +14,15 @@ describe('tabuleiro do conteúdo', () => {
   });
 });
 
-/** Uma trilha reta, com as casas a 40 unidades uma da outra. */
-function trilhaReta(passo = 40) {
+/** Um caminho reto, com as casas a 40 unidades uma da outra. */
+function caminhoReto(passo = 40) {
   return Array.from({ length: CASA_FINAL + 1 }, (_, casa) => ({ x: 20 + casa * passo, y: 100 }));
 }
 
 const valido = {
   largura: 2100,
   altura: 200,
-  casas: trilhaReta(),
+  casas: caminhoReto(),
   terreno: [],
   rotulos: [],
   enfeites: [],
@@ -34,9 +34,9 @@ describe('validação do tabuleiro', () => {
   });
 
   it.each([
-    ['com 50 casas', { ...valido, casas: trilhaReta().slice(1) }],
+    ['com 50 casas', { ...valido, casas: caminhoReto().slice(1) }],
     ['com uma casa fora do mapa', { ...valido, largura: 1000 }],
-    ['com coordenada negativa', { ...valido, casas: [{ x: -1, y: 0 }, ...trilhaReta().slice(1)] }],
+    ['com coordenada negativa', { ...valido, casas: [{ x: -1, y: 0 }, ...caminhoReto().slice(1)] }],
   ])('recusa um mapa %s', (_, mapa) => {
     expect(() => validarTabuleiro(mapa)).toThrow();
   });
@@ -67,13 +67,13 @@ describe('validação do tabuleiro', () => {
   });
 
   it('recusa casas vizinhas grudadas, que se cobririam no mapa', () => {
-    const casas = trilhaReta();
+    const casas = caminhoReto();
     casas[10] = { x: casas[9]!.x + 5, y: 100 };
     expect(() => validarTabuleiro({ ...valido, casas })).toThrow(/casas 9 e 10/);
   });
 
-  it('recusa casas vizinhas longe demais, que quebrariam a trilha', () => {
-    const casas = trilhaReta();
+  it('recusa casas vizinhas longe demais, que quebrariam o caminho', () => {
+    const casas = caminhoReto();
     casas[30] = { x: casas[30]!.x, y: 190 };
     expect(() => validarTabuleiro({ ...valido, casas })).toThrow(/casas 29 e 30/);
   });
