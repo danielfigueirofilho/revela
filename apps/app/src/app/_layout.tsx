@@ -1,11 +1,13 @@
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
+import { usePartida } from '../partida/usePartida';
 import { registrarServiceWorker } from '../pwa/registrarServiceWorker';
 
 export default function RootLayout() {
   useEffect(() => {
     registrarServiceWorker();
+    void usePartida.getState().carregarPartidaSalva();
   }, []);
 
   return (
