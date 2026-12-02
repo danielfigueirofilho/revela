@@ -38,7 +38,23 @@ describe('partida salva', () => {
       carta,
       dica: 3,
       casasEspeciais: [],
+      anteriores: [
+        { fase: 'rodada', dica: 1 },
+        { fase: 'rodada', dica: 2 },
+      ],
     });
+  });
+
+  it('a partida retomada ainda desfaz as ações da rodada', () => {
+    const retomada = partidaParaContinuar(salvarPartida(partidaNaDica3()));
+    if (!retomada) throw new Error('a partida deveria continuar');
+
+    const desfeita = [{ tipo: 'desfazer' } as const, { tipo: 'desfazer' } as const].reduce(
+      reduzir,
+      retomada,
+    );
+
+    expect(desfeita).toMatchObject({ fase: 'rodada', dica: 1 });
   });
 
   it('não oferece nada quando não há partida salva', () => {

@@ -818,3 +818,12 @@ describe('histórico de aparições', () => {
     }
   });
 });
+
+describe('desfazer', () => {
+  it('desfazer o "Errou, próxima dica" volta à dica anterior', () => {
+    const naDica3 = aplicar(iniciar, ...errarDicas(2));
+    const naDica4 = reduzir(naDica3, { tipo: 'proximaDica' });
+
+    expect(reduzir(naDica4, { tipo: 'desfazer' })).toEqual(naDica3);
+  });
+});
