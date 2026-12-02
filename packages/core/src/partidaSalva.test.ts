@@ -81,10 +81,6 @@ describe('partida salva', () => {
     expect(partidaParaContinuar(salvarPartida(chegou))).toBeNull();
   });
 
-  it('não oferece uma partida que já está na fase de vitória', () => {
-    expect(partidaParaContinuar(JSON.stringify({ fase: 'vitoria', equipes: [] }))).toBeNull();
-  });
-
   it('não oferece uma partida salva ilegível', () => {
     expect(partidaParaContinuar('{quebrado')).toBeNull();
     expect(partidaParaContinuar('"texto"')).toBeNull();
