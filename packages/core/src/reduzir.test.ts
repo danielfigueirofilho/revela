@@ -18,7 +18,7 @@ const carta: Carta = {
 
 const iniciar: Acao = {
   tipo: 'iniciarPartida',
-  equipes: ['Equipe Azul', 'Equipe Vermelha'],
+  equipes: [{ cor: 'azul' }, { cor: 'vermelha' }],
   cartas: [carta],
   semente: 1,
 };
@@ -31,7 +31,7 @@ function criarCarta(id: string, categoria: Categoria): Carta {
 function cartasDaPartida(cartas: Carta[], semente: number, rodadas: number): string[] {
   let estado = reduzir(estadoInicial, {
     tipo: 'iniciarPartida',
-    equipes: ['Equipe Azul', 'Equipe Vermelha'],
+    equipes: [{ cor: 'azul' }, { cor: 'vermelha' }],
     cartas,
     semente,
   });
@@ -57,10 +57,11 @@ describe('iniciar partida', () => {
     expect(aplicar(iniciar)).toMatchObject({
       fase: 'rodada',
       equipes: [
-        { nome: 'Equipe Azul', casa: 0 },
-        { nome: 'Equipe Vermelha', casa: 0 },
+        { nome: 'Equipe Azul', cor: 'azul', casa: 0 },
+        { nome: 'Equipe Vermelha', cor: 'vermelha', casa: 0 },
       ],
       equipeDaVez: 0,
+      equipeLeitora: 1,
       carta,
       dica: 1,
     });
@@ -82,7 +83,7 @@ describe('sorteio', () => {
   function primeiraCarta(semente: number): string {
     const estado = reduzir(estadoInicial, {
       tipo: 'iniciarPartida',
-      equipes: ['Equipe Azul', 'Equipe Vermelha'],
+      equipes: [{ cor: 'azul' }, { cor: 'vermelha' }],
       cartas: baralho,
       semente,
     });
@@ -158,15 +159,92 @@ describe('sorteio', () => {
   });
 });
 
+describe('preparação das equipes', () => {
+  it('dá a cada equipe o nome padrão "Equipe <Cor>"', () => {
+    const estado = aplicar({
+      tipo: 'iniciarPartida',
+      equipes: [{ cor: 'verde' }, { cor: 'amarela' }, { cor: 'azul' }, { cor: 'vermelha' }],
+      cartas: [carta],
+      semente: 1,
+    });
+
+    expect(estado).toHaveProperty('equipes', [
+      { nome: 'Equipe Verde', cor: 'verde', casa: 0 },
+      { nome: 'Equipe Amarela', cor: 'amarela', casa: 0 },
+      { nome: 'Equipe Azul', cor: 'azul', casa: 0 },
+      { nome: 'Equipe Vermelha', cor: 'vermelha', casa: 0 },
+    ]);
+  });
+
+  it('usa o nome editado quando a equipe o informa', () => {
+    const estado = aplicar({
+      tipo: 'iniciarPartida',
+      equipes: [
+        { cor: 'azul', nome: 'Os Levitas' },
+        { cor: 'verde', nome: '   ' },
+      ],
+      cartas: [carta],
+      semente: 1,
+    });
+
+    expect(estado).toHaveProperty('equipes', [
+      { nome: 'Os Levitas', cor: 'azul', casa: 0 },
+      { nome: 'Equipe Verde', cor: 'verde', casa: 0 },
+    ]);
+  });
+});
+
+describe('quantidade e cores das equipes', () => {
+  const quatroCores = [
+    { cor: 'azul' },
+    { cor: 'vermelha' },
+    { cor: 'verde' },
+    { cor: 'amarela' },
+  ] as const;
+
+  it.each([2, 3, 4])('começa a partida com %i equipes', (quantas) => {
+    const estado = aplicar({
+      tipo: 'iniciarPartida',
+      equipes: quatroCores.slice(0, quantas),
+      cartas: [carta],
+      semente: 1,
+    });
+
+    expect(estado.fase).toBe('rodada');
+    expect(estado).toHaveProperty('equipes.length', quantas);
+  });
+
+  it.each([
+    { quantas: 1, equipes: [{ cor: 'azul' }] },
+    { quantas: 5, equipes: [...quatroCores, { cor: 'azul' }] },
+  ] as const)('não começa a partida com $quantas equipe(s)', ({ equipes }) => {
+    expect(
+      aplicar({ tipo: 'iniciarPartida', equipes: [...equipes], cartas: [carta], semente: 1 }),
+    ).toEqual(estadoInicial);
+  });
+
+  it('não começa a partida se duas equipes têm a mesma cor', () => {
+    const estado = aplicar({
+      tipo: 'iniciarPartida',
+      equipes: [{ cor: 'azul' }, { cor: 'verde' }, { cor: 'azul', nome: 'Outra' }],
+      cartas: [carta],
+      semente: 1,
+    });
+
+    expect(estado).toEqual(estadoInicial);
+  });
+});
+
 describe('acertou', () => {
   it('na dica 1, a equipe da vez anda 10 casas e a rodada termina', () => {
     expect(aplicar(iniciar, { tipo: 'acertou' })).toMatchObject({
       fase: 'fimDaRodada',
       equipes: [
-        { nome: 'Equipe Azul', casa: 10 },
-        { nome: 'Equipe Vermelha', casa: 0 },
+        { nome: 'Equipe Azul', cor: 'azul', casa: 10 },
+        { nome: 'Equipe Vermelha', cor: 'vermelha', casa: 0 },
       ],
       equipeDaVez: 0,
+      equipeLeitora: 1,
       carta,
       resultado: { tipo: 'acerto', dica: 1, casas: 10 },
     });
@@ -179,8 +257,8 @@ describe('próxima dica', () => {
 
     expect(estado).toMatchObject({ fase: 'rodada', dica: 2 });
     expect(estado).toHaveProperty('equipes', [
-      { nome: 'Equipe Azul', casa: 0 },
-      { nome: 'Equipe Vermelha', casa: 0 },
+      { nome: 'Equipe Azul', cor: 'azul', casa: 0 },
+      { nome: 'Equipe Vermelha', cor: 'vermelha', casa: 0 },
     ]);
   });
 });
@@ -190,10 +268,11 @@ describe('fim das dicas', () => {
     expect(aplicar(iniciar, ...errarDicas(10))).toMatchObject({
       fase: 'fimDaRodada',
       equipes: [
-        { nome: 'Equipe Azul', casa: 0 },
-        { nome: 'Equipe Vermelha', casa: 0 },
+        { nome: 'Equipe Azul', cor: 'azul', casa: 0 },
+        { nome: 'Equipe Vermelha', cor: 'vermelha', casa: 0 },
       ],
       equipeDaVez: 0,
+      equipeLeitora: 1,
       carta,
       resultado: { tipo: 'semAcerto' },
     });
@@ -215,8 +294,8 @@ describe('pontuação', () => {
       resultado: { tipo: 'acerto', dica, casas },
     });
     expect(estado).toHaveProperty('equipes', [
-      { nome: 'Equipe Azul', casa: casas },
-      { nome: 'Equipe Vermelha', casa: 0 },
+      { nome: 'Equipe Azul', cor: 'azul', casa: casas },
+      { nome: 'Equipe Vermelha', cor: 'vermelha', casa: 0 },
     ]);
   });
 });
@@ -227,5 +306,97 @@ describe('rodada encerrada', () => {
 
     expect(reduzir(encerrada, { tipo: 'acertou' })).toEqual(encerrada);
     expect(reduzir(encerrada, { tipo: 'proximaDica' })).toEqual(encerrada);
+  });
+});
+
+describe('alternância das rodadas', () => {
+  const todas = [
+    { cor: 'azul' },
+    { cor: 'vermelha' },
+    { cor: 'verde' },
+    { cor: 'amarela' },
+  ] as const;
+
+  /** Joga `rodadas` rodadas (todas com acerto na dica 1) e anota quem foi a da vez e a leitora. */
+  function quemJogou(quantasEquipes: number, rodadas: number) {
+    let estado = aplicar({
+      tipo: 'iniciarPartida',
+      equipes: todas.slice(0, quantasEquipes),
+      cartas: [carta],
+      semente: 1,
+    });
+    const vezes: [number, number][] = [];
+    for (let i = 0; i < rodadas; i++) {
+      if (estado.fase !== 'rodada') throw new Error(`fase inesperada: ${estado.fase}`);
+      vezes.push([estado.equipeDaVez, estado.equipeLeitora]);
+      estado = reduzir(estado, { tipo: 'acertou' });
+      estado = reduzir(estado, { tipo: 'proximaRodada' });
+    }
+    return vezes;
+  }
+
+  it('com 2 equipes, as duas se revezam entre a da vez e a leitora', () => {
+    expect(quemJogou(2, 4)).toEqual([
+      [0, 1],
+      [1, 0],
+      [0, 1],
+      [1, 0],
+    ]);
+  });
+
+  it('com 3 equipes, a da vez avança na ordem e a leitora é sempre a seguinte', () => {
+    expect(quemJogou(3, 4)).toEqual([
+      [0, 1],
+      [1, 2],
+      [2, 0],
+      [0, 1],
+    ]);
+  });
+
+  it('com 4 equipes, a da vez avança na ordem e a leitora é sempre a seguinte', () => {
+    expect(quemJogou(4, 5)).toEqual([
+      [0, 1],
+      [1, 2],
+      [2, 3],
+      [3, 0],
+      [0, 1],
+    ]);
+  });
+
+  it('a próxima rodada começa na dica 1 com uma nova carta, mantendo a ordem e as casas', () => {
+    const outraCarta: Carta = { ...carta, id: 'outra', resposta: 'Outra' };
+    const inicio = aplicar({
+      tipo: 'iniciarPartida',
+      equipes: todas.slice(0, 3),
+      cartas: [carta, outraCarta],
+      semente: 1,
+    });
+    if (inicio.fase !== 'rodada') throw new Error('a partida não começou');
+    const naoSorteada = inicio.carta.id === carta.id ? outraCarta : carta;
+
+    const estado = [
+      ...errarDicas(2),
+      { tipo: 'acertou' } as const,
+      { tipo: 'proximaRodada' } as const,
+    ].reduce(reduzir, inicio);
+
+    expect(estado).toMatchObject({
+      fase: 'rodada',
+      equipes: [
+        { nome: 'Equipe Azul', cor: 'azul', casa: 8 },
+        { nome: 'Equipe Vermelha', cor: 'vermelha', casa: 0 },
+        { nome: 'Equipe Verde', cor: 'verde', casa: 0 },
+      ],
+      equipeDaVez: 1,
+      equipeLeitora: 2,
+      carta: naoSorteada,
+      dica: 1,
+    });
+  });
+
+  it('ignora a próxima rodada enquanto a rodada atual não terminou', () => {
+    const emJogo = aplicar(iniciar, ...errarDicas(3));
+
+    expect(reduzir(emJogo, { tipo: 'proximaRodada' })).toEqual(emJogo);
   });
 });
