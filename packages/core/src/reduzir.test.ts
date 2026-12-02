@@ -822,6 +822,38 @@ describe('histórico de aparições', () => {
     expect(primeiraCarta(historico, 7)).toBe(primeiraCarta(historico, 7));
   });
 
+  it('quando todas as cartas da partida se esgotam, elas voltam começando pelas menos vistas', () => {
+    // Depois das 3 rodadas, o histórico do dispositivo já conta as 3 cartas.
+    const historico: Historico = {
+      pedro: { vezes: 3, ultimaVez: 10 },
+      rute: { vezes: 1, ultimaVez: 30 },
+      davi: { vezes: 2, ultimaVez: 20 },
+    };
+    const umaRodada: Acao[] = [{ tipo: 'acertou' }, ...revelarEMover];
+    for (let semente = 1; semente <= 30; semente++) {
+      let estado = reduzir(estadoInicial, {
+        tipo: 'iniciarPartida',
+        equipes: [{ cor: 'azul' }, { cor: 'laranja' }],
+        cartas: pessoas,
+        casasEspeciais: [],
+        semente,
+      });
+      const sorteadas: string[] = [];
+      for (let rodada = 1; rodada <= 3; rodada++) {
+        if (estado.fase !== 'rodada') throw new Error('a rodada não começou');
+        sorteadas.push(estado.carta.id);
+        estado = umaRodada.reduce(reduzir, estado);
+        if (rodada < 3) estado = reduzir(estado, { tipo: 'proximaRodada' });
+      }
+      expect([...sorteadas].sort()).toEqual(['davi', 'pedro', 'rute']);
+
+      const quarta = reduzir(estado, { tipo: 'proximaRodada', historico });
+
+      if (quarta.fase !== 'rodada') throw new Error('a rodada não começou');
+      expect(quarta.carta.id).toBe('rute');
+    }
+  });
+
   it('o sorteio da próxima rodada também prefere as cartas menos vistas', () => {
     const historico: Historico = { pedro: { vezes: 5, ultimaVez: 10 } };
     for (let semente = 1; semente <= 30; semente++) {
