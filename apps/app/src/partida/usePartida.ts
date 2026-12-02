@@ -3,11 +3,14 @@ import {
   estadoInicial,
   partidaParaContinuar,
   reduzir,
+  registrarAparicao,
   salvarPartida,
   type Acao,
   type Estado,
+  type Historico,
 } from '@revela/core';
 import { create } from 'zustand';
+import { cartaRevelada, comHistorico, guardarHistorico, lerHistorico } from './historico';
 
 /** Chave da única partida salva no armazenamento local (localStorage na web). */
 export const CHAVE_DA_PARTIDA = 'revela:partida';
@@ -18,6 +21,8 @@ interface Partida {
   carregada: boolean;
   /** A partida salva que o app oferece para continuar, se houver. */
   partidaSalva: Estado | null;
+  /** O histórico de aparições do dispositivo, que o sorteio usa e a revelação aumenta. */
+  historico: Historico;
   despachar: (acao: Acao) => void;
   carregarPartidaSalva: () => Promise<void>;
   continuarPartidaSalva: () => void;
@@ -33,17 +38,26 @@ export const usePartida = create<Partida>()((set, get) => ({
   estado: estadoInicial,
   carregada: false,
   partidaSalva: null,
+  historico: {},
 
   despachar: (acao) => {
-    const estado = reduzir(get().estado, acao);
+    const anterior = get().estado;
+    const estado = reduzir(anterior, comHistorico(acao, get().historico));
     set({ estado, partidaSalva: null });
     void guardar(estado);
+
+    const revelada = cartaRevelada(anterior, estado);
+    if (revelada) {
+      const historico = registrarAparicao(get().historico, revelada, Date.now());
+      set({ historico });
+      void guardarHistorico(historico);
+    }
   },
 
   carregarPartidaSalva: async () => {
     if (get().carregada) return;
-    const salva = await ler();
-    set({ carregada: true, partidaSalva: partidaParaContinuar(salva) });
+    const [salva, historico] = await Promise.all([ler(), lerHistorico()]);
+    set({ carregada: true, partidaSalva: partidaParaContinuar(salva), historico });
   },
 
   continuarPartidaSalva: () => {

@@ -1,3 +1,4 @@
+import type { Historico } from './historico';
 import { sortearCarta } from './sorteio';
 
 export type Categoria = 'pessoa' | 'lugar' | 'coisa' | 'evento';
@@ -163,6 +164,8 @@ export type Acao =
       /** Semente do sorteio: a mesma semente repete a mesma sequência de cartas. */
       semente: number;
       casasEspeciais: readonly CasaEspecial[];
+      /** Histórico de aparições do dispositivo: o sorteio prefere as cartas menos vistas. */
+      historico?: Historico;
     }
   | { tipo: 'proximaDica' }
   | { tipo: 'acertou' }
@@ -170,7 +173,11 @@ export type Acao =
   | { tipo: 'revelar' }
   /** Aplica o resultado da rodada ao tabuleiro. Só depois da revelação. */
   | { tipo: 'moverPeao' }
-  | { tipo: 'proximaRodada' }
+  | {
+      tipo: 'proximaRodada';
+      /** Histórico de aparições já com a carta da rodada que terminou. */
+      historico?: Historico;
+    }
   /**
    * A equipe leitora registra o roubo: o índice, em `equipes`, da primeira equipe
    * a dizer a resposta certa, ou `null` se ninguém acertou ou se houve empate.
@@ -189,6 +196,7 @@ export function reduzir(estado: Estado, acao: Acao): Estado {
         cartas: acao.cartas,
         jogadas: [],
         semente: acao.semente,
+        historico: acao.historico,
       });
       return {
         fase: 'rodada',
@@ -208,7 +216,10 @@ export function reduzir(estado: Estado, acao: Acao): Estado {
     case 'proximaRodada': {
       if (estado.fase !== 'fimDaRodada' || estado.efeitoPendente) return estado;
       if (equipeVencedora(estado) !== null) return estado;
-      const { carta, jogadas, semente } = sortearCarta(estado.baralho);
+      const { carta, jogadas, semente } = sortearCarta({
+        ...estado.baralho,
+        historico: acao.historico,
+      });
       // A ordem das equipes não muda: a vez passa para a seguinte que não perdeu a vez.
       const perdeu = (i: number) => estado.equipes[i]?.perdeAVez === true;
       const vez = vezDa(estado.equipeDaVez + 1, estado.equipes.length, perdeu);
