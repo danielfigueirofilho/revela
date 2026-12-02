@@ -1,10 +1,16 @@
 import type { Estado } from '@revela/core';
 import { Redirect, router } from 'expo-router';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import { Fechar, Mapa, OlhoAberto, Visto } from '../icones';
 import { Botao } from '../partida/Botao';
 import { Desfazer } from '../partida/Desfazer';
+import { EtiquetaDaCategoria, Referencia } from '../partida/Etiquetas';
+import { Tela } from '../partida/Tela';
 import { usePartida } from '../partida/usePartida';
 import { lembrarCasas } from '../tabuleiro/casasLembradas';
+import { base, cor, espaco, fonte, raio, sombra, tipo } from '../tema';
+
+type Encerrada = Extract<Estado, { fase: 'fimDosPalpites' | 'revelacao' }>;
 
 /**
  * O fim de toda rodada. Primeiro a equipe leitora mostra o celular a todos e
@@ -17,12 +23,23 @@ export default function Revelacao() {
 
   if (estado.fase === 'fimDosPalpites') {
     return (
-      <View style={[styles.tela, styles.centro]}>
+      <Tela>
         <Desfazer />
-        <Text style={styles.titulo}>{descreverPalpites(estado)}</Text>
-        <Text style={styles.instrucao}>Mostre o celular a todas as equipes.</Text>
-        <Botao titulo="Revelar" onPress={() => despachar({ tipo: 'revelar' })} />
-      </View>
+        <ResultadoDaRodada estado={estado} />
+        <View style={styles.mostrar}>
+          <View style={styles.olho}>
+            <OlhoAberto tamanho={40} />
+          </View>
+          <Text style={styles.tituloMostrar}>Hora da revelação</Text>
+          <Text style={styles.textoMostrar}>Mostre o celular a todas as equipes.</Text>
+        </View>
+        <Botao
+          titulo="Revelar"
+          grande
+          icone={<OlhoAberto tamanho={24} />}
+          onPress={() => despachar({ tipo: 'revelar' })}
+        />
+      </Tela>
     );
   }
 
@@ -32,7 +49,10 @@ export default function Revelacao() {
   if (estado.fase === 'roubo') return <Redirect href="/roubo" />;
   if (estado.fase !== 'revelacao') return <Redirect href="/" />;
 
-  const { carta, equipes } = estado;
+  const { carta, equipes, resultado } = estado;
+  // Até que dica a carta foi lida, quando se sabe: o acerto e o Solo param numa dica.
+  const ultimaLida =
+    resultado.tipo === 'acerto' || resultado.tipo === 'solo' ? resultado.dica : null;
 
   function moverPeao() {
     lembrarCasas(equipes);
@@ -41,89 +61,194 @@ export default function Revelacao() {
   }
 
   return (
-    <ScrollView contentContainerStyle={styles.tela}>
-      <Text style={styles.rotulo}>A resposta é</Text>
-      <Text style={styles.resposta}>{carta.resposta}</Text>
-      {carta.outrosNomes && carta.outrosNomes.length > 0 && (
-        <Text style={styles.outrosNomes}>Outros nomes: {carta.outrosNomes.join(', ')}</Text>
-      )}
-      <Text style={styles.referencia}>{carta.referencia}</Text>
-      <View style={styles.dicas}>
-        {carta.dicas.map((dica, i) => (
-          <Text key={i} style={styles.dica}>
-            <Text style={styles.numero}>{i + 1}. </Text>
-            {dica}
-          </Text>
-        ))}
+    <Tela rolar>
+      <ResultadoDaRodada estado={estado} />
+
+      <View style={styles.cartao}>
+        <View style={styles.topoDoCartao}>
+          <EtiquetaDaCategoria categoria={carta.categoria} />
+          <Text style={styles.revelacao}>Revelação</Text>
+        </View>
+        <View>
+          <Text style={styles.resposta}>{carta.resposta}</Text>
+          {carta.outrosNomes && carta.outrosNomes.length > 0 && (
+            <Text style={styles.outrosNomes}>Também: {carta.outrosNomes.join(', ')}</Text>
+          )}
+        </View>
+        <View style={styles.leitura}>
+          <Referencia referencia={carta.referencia} />
+          <Text style={styles.abra}>Abra sua Bíblia e leia</Text>
+        </View>
+        <View style={styles.divisor} />
+        <View style={styles.dicas}>
+          {carta.dicas.map((dica, i) => {
+            const numero = i + 1;
+            const acertou = numero === ultimaLida;
+            const naoLida = ultimaLida !== null && numero > ultimaLida;
+            return (
+              <View key={i} style={styles.dica}>
+                <Text
+                  style={[
+                    styles.numero,
+                    acertou && styles.numeroAcertou,
+                    naoLida && styles.numeroNaoLida,
+                  ]}
+                >
+                  {numero}
+                </Text>
+                <Text
+                  style={[
+                    styles.textoDaDica,
+                    acertou && styles.textoAcertou,
+                    naoLida && styles.textoNaoLido,
+                  ]}
+                >
+                  {dica}
+                </Text>
+                {acertou && <Visto tamanho={22} cor={cor.verde} />}
+              </View>
+            );
+          })}
+        </View>
       </View>
-      <Botao titulo="Andar o peão" onPress={moverPeao} />
-    </ScrollView>
+
+      <Botao
+        titulo="Andar no tabuleiro"
+        grande
+        icone={<Mapa tamanho={22} cor={cor.superficie} />}
+        onPress={moverPeao}
+      />
+    </Tela>
   );
 }
 
-function descreverPalpites(estado: Extract<Estado, { fase: 'fimDosPalpites' }>): string {
-  const { resultado } = estado;
-  if (resultado.tipo === 'semAcerto') return 'Ninguém acertou.';
-  if (resultado.tipo === 'roubo') return `${estado.equipes[resultado.equipe]?.nome ?? ''} roubou!`;
-  const equipeDaVez = estado.equipes[estado.equipeDaVez]?.nome ?? '';
-  if (resultado.tipo === 'solo') return `${equipeDaVez} achou no Solo Scripturas!`;
-  return `${equipeDaVez} acertou na dica ${resultado.dica}!`;
+/** A faixa do topo: quem acertou, como, e quantas casas vai andar. */
+function ResultadoDaRodada({ estado }: { estado: Encerrada }) {
+  const { resultado, equipes } = estado;
+  const daVez = equipes[estado.equipeDaVez]?.nome ?? '';
+  let titulo: string;
+  let legenda: string;
+  let casas = 0;
+
+  switch (resultado.tipo) {
+    case 'acerto':
+      titulo = `${daVez} acertou!`;
+      legenda = `Na dica ${resultado.dica}, de memória`;
+      casas = resultado.casas;
+      break;
+    case 'solo':
+      titulo = `${daVez} acertou!`;
+      legenda = `Na dica ${resultado.dica}, no Solo Scripturas`;
+      casas = resultado.casas;
+      break;
+    case 'roubo':
+      titulo = `${equipes[resultado.equipe]?.nome ?? ''} roubou!`;
+      legenda = `No roubo, depois que ${daVez} errou`;
+      casas = resultado.casas;
+      break;
+    case 'semAcerto':
+      titulo = 'Ninguém acertou';
+      legenda = 'Nenhum peão anda nesta rodada';
+  }
+
+  const acertou = resultado.tipo !== 'semAcerto';
+  const fundo = acertou ? cor.verde : cor.cinza;
+  return (
+    <View
+      style={[
+        styles.resultado,
+        { backgroundColor: fundo, ...base(acertou ? cor.verdeEscuro : cor.cinzaEscuro, 5) },
+      ]}
+    >
+      <View style={styles.selo}>
+        {acertou ? <Visto tamanho={26} cor={fundo} /> : <Fechar tamanho={22} cor={fundo} />}
+      </View>
+      <View style={styles.textosDoResultado}>
+        <Text style={styles.tituloDoResultado} numberOfLines={2}>
+          {titulo}
+        </Text>
+        <Text style={styles.legendaDoResultado}>{legenda}</Text>
+      </View>
+      <Text style={styles.casas}>{acertou ? `+${casas}` : '0'}</Text>
+    </View>
+  );
 }
 
 const styles = StyleSheet.create({
-  tela: {
-    flexGrow: 1,
-    padding: 24,
-    gap: 16,
+  resultado: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: espaco.medio,
+    paddingVertical: espaco.medio,
+    paddingLeft: espaco.medio,
+    paddingRight: espaco.grande,
+    borderRadius: 20,
   },
-  centro: {
-    flex: 1,
+  selo: {
+    width: 42,
+    height: 42,
+    borderRadius: 21,
+    alignItems: 'center',
     justifyContent: 'center',
+    backgroundColor: cor.superficie,
   },
-  titulo: {
-    fontSize: 24,
-    fontWeight: '700',
-    color: '#3b2412',
-    textAlign: 'center',
-  },
-  instrucao: {
+  textosDoResultado: { flex: 1 },
+  tituloDoResultado: {
+    fontFamily: fonte.display,
     fontSize: 18,
-    color: '#6b4a2f',
-    textAlign: 'center',
+    lineHeight: 22,
+    color: cor.superficie,
   },
-  rotulo: {
-    fontSize: 16,
-    color: '#6b4a2f',
-    textAlign: 'center',
-    textTransform: 'uppercase',
+  legendaDoResultado: { ...tipo.corpo, fontSize: 15, lineHeight: 19, color: cor.textoSobreCor },
+  casas: { fontFamily: fonte.displayPreta, fontSize: 36, color: cor.superficie },
+  mostrar: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: espaco.pequeno },
+  olho: {
+    width: 96,
+    height: 96,
+    borderRadius: 48,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: espaco.grande,
+    backgroundColor: cor.marrom,
+    ...base(cor.marromEscuro, 6),
   },
+  tituloMostrar: { ...tipo.titulo, color: cor.texto, textAlign: 'center' },
+  textoMostrar: { ...tipo.corpo, fontSize: 17, color: cor.textoSuave, textAlign: 'center' },
+  cartao: {
+    gap: espaco.grande,
+    padding: 20,
+    borderWidth: 1.5,
+    borderColor: cor.borda,
+    borderRadius: raio.grande,
+    backgroundColor: cor.superficie,
+    ...base(cor.bordaForte, 5),
+    ...sombra.flutuante,
+  },
+  topoDoCartao: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  revelacao: { ...tipo.rotulo, color: cor.ouroTexto },
   resposta: {
-    fontSize: 34,
-    fontWeight: '800',
-    color: '#3b2412',
-    textAlign: 'center',
+    ...tipo.tituloGrande,
+    fontSize: 46,
+    lineHeight: 52,
+    letterSpacing: -1.5,
+    color: cor.texto,
   },
-  outrosNomes: {
-    fontSize: 16,
-    color: '#6b4a2f',
-    textAlign: 'center',
-  },
-  referencia: {
-    fontSize: 18,
-    fontWeight: '700',
-    color: '#8a4b1f',
-    textAlign: 'center',
-  },
-  dicas: {
-    gap: 8,
-  },
-  dica: {
+  outrosNomes: { ...tipo.corpo, color: cor.textoSuave },
+  leitura: { flexDirection: 'row', alignItems: 'center', gap: espaco.medio, flexWrap: 'wrap' },
+  abra: { ...tipo.corpo, fontSize: 15, color: cor.textoSuave },
+  divisor: { height: 0, borderTopWidth: 1.5, borderStyle: 'dashed', borderColor: cor.borda },
+  dicas: { gap: 14 },
+  dica: { flexDirection: 'row', alignItems: 'flex-start', gap: espaco.medio },
+  numero: {
+    width: 30,
+    fontFamily: fonte.displayPreta,
     fontSize: 16,
     lineHeight: 22,
-    color: '#3b2412',
+    color: cor.marrom,
   },
-  numero: {
-    fontWeight: '700',
-    color: '#8a4b1f',
-  },
+  numeroAcertou: { color: cor.verde },
+  numeroNaoLida: { color: cor.textoDesabilitado },
+  textoDaDica: { flex: 1, ...tipo.corpo, fontSize: 16, lineHeight: 22, color: cor.textoSuave },
+  textoAcertou: { fontFamily: fonte.textoPreto, color: cor.texto },
+  textoNaoLido: { color: cor.textoApagado },
 });
