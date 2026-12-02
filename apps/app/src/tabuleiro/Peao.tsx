@@ -165,7 +165,7 @@ export function Peao({ corDaEquipe, casa, casaInicial, deslocamento, destacado, 
 function FiguraDoPeao({ corDaEquipe }: { corDaEquipe: string }) {
   return (
     <Svg width={LARGURA} height={ALTURA} viewBox={`0 0 ${LARGURA} ${ALTURA}`}>
-      <Ellipse cx={15} cy={40} rx={12} ry={3.5} fill="rgba(60, 40, 20, 0.22)" />
+      <Ellipse cx={15} cy={40} rx={12} ry={3.5} fill={cor.mapa.sombraDoPeao} />
       <G fill={corDaEquipe} stroke={cor.superficie} strokeWidth={2.5} strokeLinejoin="round">
         <Path d="M7,37 C7,30 10.5,25 12,20 L18,20 C19.5,25 23,30 23,37 Z" />
         <Path d="M4,35.5 h22 a2.5,2.5 0 0 1 0,5 h-22 a2.5,2.5 0 0 1 0,-5 Z" />

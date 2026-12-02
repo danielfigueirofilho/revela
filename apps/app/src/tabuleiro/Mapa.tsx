@@ -278,7 +278,7 @@ function Enfeite({ tipo }: { tipo: (typeof tabuleiro.enfeites)[number]['tipo'] }
     case 'montanha':
       return (
         <G transform="scale(0.8)">
-          <Circle cx={-30} cy={-30} r={18} fill="#f3deb3" opacity={0.85} />
+          <Circle cx={-30} cy={-30} r={18} fill={cor.mapa.brilho} opacity={0.85} />
           <Path d="M8,36 L36,-8 L64,36 Z" fill={m.montanha} />
           <Path d="M-60,36 L-6,-40 L50,36 Z" fill={m.montanha} />
           <Path d="M-6,-40 L-24,36 L-60,36 Z" fill={m.montanhaSombra} />
@@ -288,7 +288,7 @@ function Enfeite({ tipo }: { tipo: (typeof tabuleiro.enfeites)[number]['tipo'] }
     case 'castelo':
       return (
         <G>
-          <Circle cx={0} cy={6} r={46} fill="#f3deb3" opacity={0.55} />
+          <Circle cx={0} cy={6} r={46} fill={cor.mapa.brilho} opacity={0.55} />
           <Path d="M0,-18 L0,-54" stroke={m.rotuloTerra} strokeWidth={3} strokeLinecap="round" />
           <Path d="M0,-54 L22,-47 L0,-40 Z" fill={cor.ouro} />
           <Path

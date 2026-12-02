@@ -17,7 +17,8 @@ export interface Carta {
 export const CORES = ['roxa', 'azul', 'laranja', 'amarela'] as const;
 export type Cor = (typeof CORES)[number];
 
-const NOMES_DAS_CORES: Record<Cor, string> = {
+/** O nome de cada cor, como aparece nas telas ("Roxa"). */
+export const NOMES_DAS_CORES: Record<Cor, string> = {
   roxa: 'Roxa',
   azul: 'Azul',
   laranja: 'Laranja',

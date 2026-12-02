@@ -2,33 +2,27 @@ import { casasEspeciais } from '@revela/content';
 import {
   destinoDoEfeito,
   equipeVencedora,
-  type Cor,
+  NOMES_DAS_CORES,
   type Efeito,
   type Equipe,
   type Estado,
 } from '@revela/core';
 import { Redirect, router } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { CORES_NA_TELA } from '../partida/cores';
+import { Botao } from '../partida/Botao';
+import { CirculoDaEquipe } from '../partida/CirculoDaEquipe';
 import { descreverEfeito } from '../partida/efeitos';
 import { usePartida } from '../partida/usePartida';
 import { casaDeOnde, lembrarCasas } from '../tabuleiro/casasLembradas';
-import { CORES_DO_EFEITO, escurecer } from '../tabuleiro/geometria';
-import { Livro, Pausa, Seta, SilhuetaDoPeao } from '../tabuleiro/icones';
+import { CORES_DO_EFEITO } from '../tabuleiro/geometria';
+import { Livro, Pausa, Seta } from '../icones';
 import { duracaoDoMovimento } from '../tabuleiro/Peao';
 import { Tabuleiro } from '../tabuleiro/Tabuleiro';
 import { base, cor, espaco, fonte, juntarSombras, raio, sombra, tipo } from '../tema';
 
 type FimDaRodada = Extract<Estado, { fase: 'fimDaRodada' }>;
-
-const NOME_DA_COR: Record<Cor, string> = {
-  azul: 'Azul',
-  vermelha: 'Vermelha',
-  verde: 'Verde',
-  amarela: 'Amarela',
-};
 
 /** Altura do banner do topo, em pontos, sem a área segura. */
 const ALTURA_DO_BANNER = 64;
@@ -169,7 +163,7 @@ function Banner({
     titulo = `${equipe.nome} ${passos > 0 ? 'avançou' : 'voltou'}`;
     legenda = `Da casa ${movimento.de} até a casa ${movimento.para}`;
     selo = passos > 0 ? `+${passos}` : `−${-passos}`;
-    corDoSelo = CORES_NA_TELA[equipe.cor];
+    corDoSelo = cor.equipe[equipe.cor];
   } else if (resultado.tipo === 'semAcerto') {
     titulo = 'Ninguém acertou';
     legenda = 'Nenhum peão anda nesta rodada';
@@ -180,7 +174,7 @@ function Banner({
     titulo = `${equipe.nome} ${resultado.tipo === 'roubo' ? 'roubou' : 'acertou'}`;
     legenda = `Está na casa ${equipe.casa}`;
     selo = `+${resultado.casas}`;
-    corDoSelo = CORES_NA_TELA[equipe.cor];
+    corDoSelo = cor.equipe[equipe.cor];
   }
 
   return (
@@ -196,25 +190,6 @@ function Banner({
           {legenda}
         </Text>
       </View>
-    </View>
-  );
-}
-
-function CirculoDaEquipe({ equipe, tamanho }: { equipe: Equipe; tamanho: number }) {
-  const corDaEquipe = CORES_NA_TELA[equipe.cor];
-  return (
-    <View
-      style={[
-        styles.circulo,
-        {
-          width: tamanho,
-          height: tamanho,
-          backgroundColor: corDaEquipe,
-          ...base(escurecer(corDaEquipe), 2),
-        },
-      ]}
-    >
-      <SilhuetaDoPeao tamanho={tamanho * 0.55} />
     </View>
   );
 }
@@ -239,7 +214,7 @@ function Painel({
       <View style={styles.alca} />
       <View style={styles.placar}>
         {equipes.map((equipe, i) => {
-          const corDaEquipe = CORES_NA_TELA[equipe.cor];
+          const corDaEquipe = cor.equipe[equipe.cor];
           const emDestaque = i === destaque;
           return (
             <View
@@ -250,23 +225,21 @@ function Painel({
                 emDestaque && { borderColor: corDaEquipe, backgroundColor: cor.superficie },
               ]}
             >
-              <CirculoDaEquipe equipe={equipe} tamanho={32} />
+              <CirculoDaEquipe equipe={equipe.cor} tamanho={32} altura={0} />
               <Text style={styles.casaNoPlacar}>{equipe.casa}</Text>
               <Text style={[styles.corNoPlacar, { color: corDaEquipe }]} numberOfLines={1}>
-                {NOME_DA_COR[equipe.cor]}
+                {NOMES_DAS_CORES[equipe.cor]}
               </Text>
             </View>
           );
         })}
       </View>
-      <BotaoGrande
+      <Botao
         titulo={titulo}
-        fundo={cor.marrom}
-        base={cor.marromEscuro}
         icone={<Seta tamanho={20} />}
         iconeDepois
         desabilitado={desabilitado}
-        aoApertar={aoContinuar}
+        onPress={aoContinuar}
       />
     </View>
   );
@@ -311,7 +284,7 @@ function CartaoDaCasaEspecial({
         <Text style={styles.textoDaReferencia}>{casaEspecial.referencia}</Text>
       </View>
       <View style={styles.cartaoDaJogada}>
-        <CirculoDaEquipe equipe={equipe} tamanho={36} />
+        <CirculoDaEquipe equipe={equipe.cor} tamanho={36} altura={0} />
         <View style={styles.nomeNaJogada}>
           <Text style={styles.nomeDaEquipe} numberOfLines={1}>
             {equipe.nome}
@@ -333,14 +306,14 @@ function CartaoDaCasaEspecial({
           </View>
         )}
       </View>
-      <BotaoGrande
+      <Botao
         titulo={textoDoBotao(efeito)}
         fundo={cores.fundo}
-        base={cores.base}
+        corDaBase={cores.base}
         icone={
           efeito.tipo === 'percaAVez' ? undefined : <IconeDoEfeito efeito={efeito} tamanho={20} />
         }
-        aoApertar={aoAplicar}
+        onPress={aoAplicar}
       />
     </View>
   );
@@ -358,43 +331,6 @@ function IconeDoEfeito({ efeito, tamanho }: { efeito: Efeito; tamanho: number })
 function textoDoBotao(efeito: Efeito): string {
   if (efeito.tipo === 'percaAVez') return 'Entendi';
   return `${efeito.tipo === 'ande' ? 'Andar' : 'Voltar'} ${casas(efeito.casas)}`;
-}
-
-function BotaoGrande({
-  titulo,
-  fundo,
-  base: corDaBase,
-  icone,
-  iconeDepois = false,
-  desabilitado = false,
-  aoApertar,
-}: {
-  titulo: string;
-  fundo: string;
-  base: string;
-  icone?: React.ReactNode;
-  iconeDepois?: boolean;
-  desabilitado?: boolean;
-  aoApertar: () => void;
-}) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityState={{ disabled: desabilitado }}
-      disabled={desabilitado}
-      onPress={aoApertar}
-      style={({ pressed }) => [
-        styles.botao,
-        { backgroundColor: fundo, ...base(corDaBase, pressed ? 2 : 5) },
-        pressed && styles.botaoApertado,
-        desabilitado && styles.botaoDesabilitado,
-      ]}
-    >
-      {!iconeDepois && icone}
-      <Text style={styles.textoDoBotao}>{titulo}</Text>
-      {iconeDepois && icone}
-    </Pressable>
-  );
 }
 
 const styles = StyleSheet.create({
@@ -459,26 +395,8 @@ const styles = StyleSheet.create({
     borderRadius: raio.medio,
     backgroundColor: cor.fundo,
   },
-  circulo: {
-    borderRadius: 999,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 4,
-  },
   casaNoPlacar: { ...tipo.numero, fontSize: 28, lineHeight: 32, color: cor.texto },
   corNoPlacar: { ...tipo.rotulo, fontSize: 12, letterSpacing: 0.8 },
-  botao: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: espaco.medio,
-    minHeight: 56,
-    borderRadius: raio.medio,
-    paddingHorizontal: espaco.enorme,
-  },
-  botaoApertado: { transform: [{ translateY: 3 }] },
-  botaoDesabilitado: { opacity: 0.55 },
-  textoDoBotao: { ...tipo.botao, fontSize: 18, color: cor.superficie },
   cartao: {
     alignItems: 'stretch',
     paddingTop: 56,
