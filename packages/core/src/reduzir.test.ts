@@ -75,6 +75,9 @@ function emRoubo(estado: Estado): Extract<Estado, { fase: 'roubo' }> {
   return estado;
 }
 
+/** Invoca o Solo Scripturas; o app informa o instante (Date.now()) em que a busca começou. */
+const invocarSolo: Acao = { tipo: 'invocarSoloScripturas', inicio: 1_000_000 };
+
 function errarDicas(quantas: number): Acao[] {
   return Array.from({ length: quantas }, () => ({ tipo: 'proximaDica' }) as const);
 }
@@ -620,7 +623,7 @@ describe('roubo', () => {
 
 describe('Solo Scripturas', () => {
   it('na dica 5, a equipe da vez troca o palpite pela busca na Bíblia', () => {
-    expect(aplicar(iniciar, ...errarDicas(4), { tipo: 'invocarSoloScripturas' })).toMatchObject({
+    expect(aplicar(iniciar, ...errarDicas(4), invocarSolo)).toMatchObject({
       fase: 'soloScripturas',
       equipeDaVez: 0,
       equipeLeitora: 1,
@@ -628,11 +631,20 @@ describe('Solo Scripturas', () => {
     });
   });
 
+  it('guarda o instante em que a busca começou, para o cronômetro contar a partir dele', () => {
+    const solo = aplicar(iniciar, ...errarDicas(4), {
+      tipo: 'invocarSoloScripturas',
+      inicio: 1_234_567,
+    });
+
+    expect(solo).toMatchObject({ fase: 'soloScripturas', inicio: 1_234_567 });
+  });
+
   it.each([1, 4, 10])('não está disponível na dica %i', (dica) => {
     const rodada = aplicar(iniciar, ...errarDicas(dica - 1));
 
     expect(soloScripturasDisponivel(rodada)).toBe(false);
-    expect(reduzir(rodada, { tipo: 'invocarSoloScripturas' })).toEqual(rodada);
+    expect(reduzir(rodada, invocarSolo)).toEqual(rodada);
   });
 
   it.each([5, 7, 9])('está disponível na dica %i', (dica) => {
@@ -644,12 +656,10 @@ describe('Solo Scripturas', () => {
     { dica: 6, casas: 4 },
     { dica: 9, casas: 1 },
   ])('acertar na dica $dica anda $casas casas, só depois da revelação', ({ dica, casas: anda }) => {
-    const acertou = aplicar(
-      iniciar,
-      ...errarDicas(dica - 1),
-      { tipo: 'invocarSoloScripturas' },
-      { tipo: 'resultadoDoSoloScripturas', resultado: 'acertou' },
-    );
+    const acertou = aplicar(iniciar, ...errarDicas(dica - 1), invocarSolo, {
+      tipo: 'resultadoDoSoloScripturas',
+      resultado: 'acertou',
+    });
 
     expect(acertou).toMatchObject({
       fase: 'fimDosPalpites',
@@ -666,7 +676,7 @@ describe('Solo Scripturas', () => {
     };
     const falhar: Acao[] = [
       ...errarDicas(6),
-      { tipo: 'invocarSoloScripturas' },
+      invocarSolo,
       { tipo: 'resultadoDoSoloScripturas', resultado },
     ];
 
@@ -689,11 +699,11 @@ describe('Solo Scripturas', () => {
   });
 
   it('só vale uma vez por rodada: durante a busca, só o resultado do Solo conta', () => {
-    const solo = aplicar(iniciar, ...errarDicas(4), { tipo: 'invocarSoloScripturas' });
+    const solo = aplicar(iniciar, ...errarDicas(4), invocarSolo);
 
     expect(soloScripturasDisponivel(solo)).toBe(false);
     for (const acao of [
-      { tipo: 'invocarSoloScripturas' },
+      invocarSolo,
       { tipo: 'proximaDica' },
       { tipo: 'acertou' },
       { tipo: 'revelar' },
@@ -724,7 +734,7 @@ describe('Solo Scripturas', () => {
     const estado = aplicar(
       { ...iniciar, casasEspeciais: [casaEspecial] },
       ...errarDicas(4),
-      { tipo: 'invocarSoloScripturas' },
+      invocarSolo,
       { tipo: 'resultadoDoSoloScripturas', resultado: 'acertou' },
       ...revelarEMover,
     );
@@ -844,7 +854,7 @@ describe('desfazer', () => {
 
   it('desfazer o invocar do Solo Scripturas volta à mesma dica', () => {
     const naDica6 = aplicar(iniciar, ...errarDicas(5));
-    const solo = reduzir(naDica6, { tipo: 'invocarSoloScripturas' });
+    const solo = reduzir(naDica6, invocarSolo);
 
     expect(solo.fase).toBe('soloScripturas');
     expect(reduzir(solo, { tipo: 'desfazer' })).toEqual(naDica6);
@@ -853,11 +863,13 @@ describe('desfazer', () => {
   it.each(['acertou', 'errou', 'tempoEsgotado'] as const)(
     'desfazer o resultado "%s" do Solo Scripturas volta à busca na Bíblia',
     (resultado) => {
-      const solo = aplicar(tres, ...errarDicas(5), { tipo: 'invocarSoloScripturas' });
+      const solo = aplicar(tres, ...errarDicas(5), invocarSolo);
       const depois = reduzir(solo, { tipo: 'resultadoDoSoloScripturas', resultado });
 
       expect(depois.fase).not.toBe('soloScripturas');
+      // O cronômetro retoma o tempo que restava: o instante do começo volta junto.
       expect(reduzir(depois, { tipo: 'desfazer' })).toEqual(solo);
+      expect(reduzir(depois, { tipo: 'desfazer' })).toHaveProperty('inicio', 1_000_000);
     },
   );
 
@@ -881,7 +893,7 @@ describe('desfazer', () => {
     const inicio = aplicar(tres);
     const acoes: Acao[] = [
       ...errarDicas(5),
-      { tipo: 'invocarSoloScripturas' },
+      invocarSolo,
       { tipo: 'resultadoDoSoloScripturas', resultado: 'errou' },
       { tipo: 'registrarRoubo', equipe: 2 },
     ];
@@ -906,7 +918,7 @@ describe('desfazer', () => {
 
   it('uma ação ignorada não entra no que se desfaz', () => {
     const naDica3 = aplicar(iniciar, ...errarDicas(2));
-    const ignorada = reduzir(naDica3, { tipo: 'invocarSoloScripturas' });
+    const ignorada = reduzir(naDica3, invocarSolo);
 
     expect(reduzir(ignorada, { tipo: 'desfazer' })).toEqual(aplicar(iniciar, ...errarDicas(1)));
   });

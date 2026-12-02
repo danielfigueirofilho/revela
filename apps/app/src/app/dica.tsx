@@ -150,7 +150,7 @@ export default function Dica() {
             icone={<Livro tamanho={20} cor={cor.ouroClaro} />}
             rotuloAcessivel="Solo Scripturas: 60 segundos para achar na Bíblia"
             estilo={styles.solo}
-            onPress={() => despachar({ tipo: 'invocarSoloScripturas' })}
+            onPress={() => despachar({ tipo: 'invocarSoloScripturas', inicio: Date.now() })}
           />
         ) : (
           <View

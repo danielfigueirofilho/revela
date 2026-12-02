@@ -108,11 +108,17 @@ export type Estado =
   | ({
       /**
        * A equipe da vez trocou o palpite por uma busca de 60 segundos numa Bíblia física.
-       * O cronômetro fica no app; o reducer só recebe o resultado (`resultadoDoSoloScripturas`).
+       * O app conta o tempo a partir de `inicio`; o reducer só recebe o resultado
+       * (`resultadoDoSoloScripturas`).
        */
       fase: 'soloScripturas';
       /** A dica em que a equipe invocou o Solo Scripturas, de 5 a 9. */
       dica: number;
+      /**
+       * O instante (`Date.now()`) em que a busca começou. Fica no estado para que o cronômetro
+       * retome o tempo que restava ao desfazer o resultado ou continuar a partida salva.
+       */
+      inicio: number;
       anteriores?: Passo[];
     } & DadosDaRodada)
   | ({
@@ -148,7 +154,7 @@ export type Estado =
  */
 export type Passo =
   | { fase: 'rodada'; dica: number; perderamAVez?: number[] }
-  | { fase: 'soloScripturas'; dica: number }
+  | { fase: 'soloScripturas'; dica: number; inicio: number }
   | { fase: 'roubo' };
 
 /** O que toda fase depois da preparação guarda: as equipes, quem joga a rodada e a carta. */
@@ -210,8 +216,11 @@ export type Acao =
     }
   | { tipo: 'proximaDica' }
   | { tipo: 'acertou' }
-  /** A equipe da vez troca o palpite da dica atual pela busca na Bíblia. Só da dica 5 à 9. */
-  | { tipo: 'invocarSoloScripturas' }
+  /**
+   * A equipe da vez troca o palpite da dica atual pela busca na Bíblia. Só da dica 5 à 9.
+   * `inicio` é o instante (`Date.now()`) em que a busca começou: o app informa, o core não lê o relógio.
+   */
+  | { tipo: 'invocarSoloScripturas'; inicio: number }
   /** A equipe leitora registra como terminou a busca do Solo Scripturas. */
   | { tipo: 'resultadoDoSoloScripturas'; resultado: ResultadoDoSolo }
   /** Mostra a carta inteira a todas as equipes. Só depois dos palpites. */
@@ -274,7 +283,7 @@ function passoDe(estado: EmPalpites): Passo {
         ...(estado.perderamAVez && { perderamAVez: estado.perderamAVez }),
       };
     case 'soloScripturas':
-      return { fase: 'soloScripturas', dica: estado.dica };
+      return { fase: 'soloScripturas', dica: estado.dica, inicio: estado.inicio };
     case 'roubo':
       return { fase: 'roubo' };
     case 'fimDosPalpites':
@@ -401,6 +410,7 @@ function aplicarAcao(estado: Estado, acao: Exclude<Acao, { tipo: 'desfazer' }>):
         carta,
         casasEspeciais,
         dica,
+        inicio: acao.inicio,
       };
     }
 
