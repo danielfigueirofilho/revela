@@ -3,7 +3,7 @@ import { CASA_FINAL } from '@revela/core';
 import { memo } from 'react';
 import Svg, { Circle, Ellipse, G, Path, Rect, Text } from 'react-native-svg';
 import { cor, fonte } from '../tema';
-import { CORES_DO_EFEITO, direcaoDaSeta, direcaoDaTrilha } from './geometria';
+import { CORES_DO_EFEITO, direcaoDaSeta, direcaoDoCaminho } from './geometria';
 
 /** O lado das casas comuns, em unidades do mapa. */
 export const LADO_DA_CASA = 34;
@@ -20,15 +20,15 @@ const COR_DO_ROTULO = {
   branco: cor.superficie,
 } as const;
 
-/** Inclinação da peça: segue a trilha, mas só um pouco, como peças largadas na mesa. */
+/** Inclinação da peça: segue o caminho, mas só um pouco, como peças largadas na mesa. */
 function inclinacao(casa: number): number {
-  const direcao = direcaoDaTrilha(casas, casa);
+  const direcao = direcaoDoCaminho(casas, casa);
   const resto = ((direcao % 90) + 90) % 90;
   return (resto > 45 ? resto - 90 : resto) * 0.5;
 }
 
 /**
- * O mapa estático do tabuleiro: terreno, trilha, casas, enfeites e rótulos, tudo
+ * O mapa estático do tabuleiro: terreno, caminho, casas, enfeites e rótulos, tudo
  * vindo do `@revela/content`. Desenhado uma vez só; quem se move são os peões.
  */
 export const Mapa = memo(function Mapa() {
@@ -237,10 +237,10 @@ function IconeDaCasa({
   );
 }
 
-/** O número das casas 10, 20, 30 e 40, ao lado da trilha. */
+/** O número das casas 10, 20, 30 e 40, ao lado do caminho. */
 function NumeroDaCasa({ casa }: { casa: number }) {
   const { x, y } = casas[casa]!;
-  const lado = ((direcaoDaTrilha(casas, casa) - 90) * Math.PI) / 180;
+  const lado = ((direcaoDoCaminho(casas, casa) - 90) * Math.PI) / 180;
   return (
     <Text
       x={x + Math.cos(lado) * 30}

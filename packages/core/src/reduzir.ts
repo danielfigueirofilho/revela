@@ -89,30 +89,28 @@ export interface EfeitoPendente {
 
 export type Estado =
   | { fase: 'preparacao' }
-  | {
+  | ({
       fase: 'rodada';
-      equipes: Equipe[];
-      /** Índice, em `equipes`, da equipe da vez. */
-      equipeDaVez: number;
-      /** Índice, em `equipes`, da equipe leitora: sempre a seguinte, na ordem, à da vez. */
-      equipeLeitora: number;
-      baralho: Baralho;
-      carta: Carta;
       /** Número da dica atual, de 1 a 10. */
       dica: number;
-      casasEspeciais: readonly CasaEspecial[];
       /** Presente só quando alguma equipe foi pulada para chegar a esta rodada. */
       perderamAVez?: number[];
       anteriores?: Passo[];
-    }
+    } & DadosDaRodada)
   | ({
       /**
        * A equipe da vez trocou o palpite por uma busca de 60 segundos numa Bíblia física.
-       * O cronômetro fica no app; o reducer só recebe o resultado (`resultadoDoSoloScripturas`).
+       * O app conta o tempo a partir de `inicio`; o reducer só recebe o resultado
+       * (`resultadoDoSoloScripturas`).
        */
       fase: 'soloScripturas';
       /** A dica em que a equipe invocou o Solo Scripturas, de 5 a 9. */
       dica: number;
+      /**
+       * O instante (`Date.now()`) em que a busca começou. Fica no estado para que o cronômetro
+       * retome o tempo que restava ao desfazer o resultado ou continuar a partida salva.
+       */
+      inicio: number;
       anteriores?: Passo[];
     } & DadosDaRodada)
   | ({
@@ -148,17 +146,34 @@ export type Estado =
  */
 export type Passo =
   | { fase: 'rodada'; dica: number; perderamAVez?: number[] }
-  | { fase: 'soloScripturas'; dica: number }
+  | { fase: 'soloScripturas'; dica: number; inicio: number }
   | { fase: 'roubo' };
 
 /** O que toda fase depois da preparação guarda: as equipes, quem joga a rodada e a carta. */
 export interface DadosDaRodada {
   equipes: Equipe[];
+  /** Índice, em `equipes`, da equipe da vez. */
   equipeDaVez: number;
+  /** Índice, em `equipes`, da equipe leitora: sempre a seguinte, na ordem, à da vez. */
   equipeLeitora: number;
   baralho: Baralho;
   carta: Carta;
   casasEspeciais: readonly CasaEspecial[];
+  /** Número da rodada na partida: 1 na primeira, e cada próxima rodada soma 1. */
+  rodada: number;
+}
+
+/** Só os `DadosDaRodada` de uma fase, sem o que é próprio dela (dica, resultado, pilha...). */
+function dadosDaRodada({
+  equipes,
+  equipeDaVez,
+  equipeLeitora,
+  baralho,
+  carta,
+  casasEspeciais,
+  rodada,
+}: DadosDaRodada): DadosDaRodada {
+  return { equipes, equipeDaVez, equipeLeitora, baralho, carta, casasEspeciais, rodada };
 }
 
 /** O que as fases depois dos palpites guardam da rodada. */
@@ -210,8 +225,11 @@ export type Acao =
     }
   | { tipo: 'proximaDica' }
   | { tipo: 'acertou' }
-  /** A equipe da vez troca o palpite da dica atual pela busca na Bíblia. Só da dica 5 à 9. */
-  | { tipo: 'invocarSoloScripturas' }
+  /**
+   * A equipe da vez troca o palpite da dica atual pela busca na Bíblia. Só da dica 5 à 9.
+   * `inicio` é o instante (`Date.now()`) em que a busca começou: o app informa, o core não lê o relógio.
+   */
+  | { tipo: 'invocarSoloScripturas'; inicio: number }
   /** A equipe leitora registra como terminou a busca do Solo Scripturas. */
   | { tipo: 'resultadoDoSoloScripturas'; resultado: ResultadoDoSolo }
   /** Mostra a carta inteira a todas as equipes. Só depois dos palpites. */
@@ -245,6 +263,8 @@ export const estadoInicial: Estado = { fase: 'preparacao' };
 export function reduzir(estado: Estado, acao: Acao): Estado {
   if (acao.tipo === 'desfazer') return desfazer(estado);
   const novo = aplicarAcao(estado, acao);
+  // Uma partida nova começa limpa: nada da partida anterior entra no que se desfaz.
+  if (acao.tipo === 'iniciarPartida') return novo;
   // Toda ação que muda uma fase dos palpites empilha o passo de onde ela saiu.
   if (novo === estado || !emPalpites(estado) || !emPalpites(novo)) return novo;
   return { ...novo, anteriores: [...(estado.anteriores ?? []), passoDe(estado)] };
@@ -274,7 +294,7 @@ function passoDe(estado: EmPalpites): Passo {
         ...(estado.perderamAVez && { perderamAVez: estado.perderamAVez }),
       };
     case 'soloScripturas':
-      return { fase: 'soloScripturas', dica: estado.dica };
+      return { fase: 'soloScripturas', dica: estado.dica, inicio: estado.inicio };
     case 'roubo':
       return { fase: 'roubo' };
     case 'fimDosPalpites':
@@ -287,14 +307,8 @@ function desfazer(estado: Estado): Estado {
   if (!emPalpites(estado) || !estado.anteriores?.length) return estado;
   const passo = estado.anteriores.at(-1) as Passo;
   const anteriores = estado.anteriores.slice(0, -1);
-  const { equipes, equipeDaVez, equipeLeitora, baralho, carta, casasEspeciais } = estado;
   return {
-    equipes,
-    equipeDaVez,
-    equipeLeitora,
-    baralho,
-    carta,
-    casasEspeciais,
+    ...dadosDaRodada(estado),
     ...passo,
     ...(anteriores.length > 0 && { anteriores }),
   };
@@ -322,6 +336,7 @@ function aplicarAcao(estado: Estado, acao: Exclude<Acao, { tipo: 'desfazer' }>):
         carta,
         dica: 1,
         casasEspeciais: acao.casasEspeciais,
+        rodada: 1,
       };
     }
 
@@ -337,9 +352,9 @@ function aplicarAcao(estado: Estado, acao: Exclude<Acao, { tipo: 'desfazer' }>):
       const vez = vezDa(estado.equipeDaVez + 1, estado.equipes.length, perdeu);
       return {
         fase: 'rodada',
-        // Quem foi pulado já cumpriu a vez perdida.
+        // Quem foi pulado já cumpriu a vez perdida; a da vez também, se a busca deu a volta até ela.
         equipes: estado.equipes.map((equipe, i) => {
-          if (!vez.perderamAVez?.includes(i)) return equipe;
+          if (!vez.perderamAVez?.includes(i) && i !== vez.equipeDaVez) return equipe;
           const cumprida = { ...equipe };
           delete cumprida.perdeAVez;
           return cumprida;
@@ -349,6 +364,7 @@ function aplicarAcao(estado: Estado, acao: Exclude<Acao, { tipo: 'desfazer' }>):
         carta,
         dica: 1,
         casasEspeciais: estado.casasEspeciais,
+        rodada: estado.rodada + 1,
       };
     }
 
@@ -391,16 +407,11 @@ function aplicarAcao(estado: Estado, acao: Exclude<Acao, { tipo: 'desfazer' }>):
 
     case 'invocarSoloScripturas': {
       if (!soloScripturasDisponivel(estado)) return estado;
-      const { equipes, equipeDaVez, equipeLeitora, baralho, carta, casasEspeciais, dica } = estado;
       return {
         fase: 'soloScripturas',
-        equipes,
-        equipeDaVez,
-        equipeLeitora,
-        baralho,
-        carta,
-        casasEspeciais,
-        dica,
+        ...dadosDaRodada(estado),
+        dica: estado.dica,
+        inicio: acao.inicio,
       };
     }
 
@@ -475,8 +486,7 @@ export function abrirRoubo(rodada: DadosDaRodada): Estado {
   if (equipesQuePodemRoubar(rodada).length === 0) {
     return encerrarPalpites(rodada, { tipo: 'semAcerto' });
   }
-  const { equipes, equipeDaVez, equipeLeitora, baralho, carta, casasEspeciais } = rodada;
-  return { fase: 'roubo', equipes, equipeDaVez, equipeLeitora, baralho, carta, casasEspeciais };
+  return { fase: 'roubo', ...dadosDaRodada(rodada) };
 }
 
 /** A casa a que um efeito leva o peão que parou em `casa`, entre a casa 0 e a casa 50. */
@@ -505,16 +515,7 @@ function andar(casa: number, casas: number): number {
 
 /** Os palpites acabaram: a rodada vai para a revelação, sem nenhum peão andar ainda. */
 function encerrarPalpites(rodada: DadosDaRodada, resultado: Resultado): Estado {
-  return {
-    fase: 'fimDosPalpites',
-    equipes: rodada.equipes,
-    equipeDaVez: rodada.equipeDaVez,
-    equipeLeitora: rodada.equipeLeitora,
-    baralho: rodada.baralho,
-    carta: rodada.carta,
-    resultado,
-    casasEspeciais: rodada.casasEspeciais,
-  };
+  return { fase: 'fimDosPalpites', ...dadosDaRodada(rodada), resultado };
 }
 
 /** As equipes depois de aplicar o resultado da rodada: quem acertou anda as casas que ganhou. */
@@ -528,7 +529,7 @@ function moverPeoes(rodada: RodadaEncerrada): Equipe[] {
 }
 
 /** Índice da equipe que anda com o resultado da rodada: a da vez, se acertou, ou a que roubou. */
-function quemAnda({ equipeDaVez, resultado }: RodadaEncerrada): number | undefined {
+export function quemAnda({ equipeDaVez, resultado }: RodadaEncerrada): number | undefined {
   if (resultado.tipo === 'acerto' || resultado.tipo === 'solo') return equipeDaVez;
   if (resultado.tipo === 'roubo') return resultado.equipe;
   return undefined;
@@ -545,13 +546,9 @@ function encerrarRodada(rodada: RodadaEncerrada, equipes: Equipe[], quemAndou?: 
       : rodada.casasEspeciais.find((especial) => especial.casa === equipes[quemAndou]?.casa);
   return {
     fase: 'fimDaRodada',
+    ...dadosDaRodada(rodada),
     equipes,
-    equipeDaVez: rodada.equipeDaVez,
-    equipeLeitora: rodada.equipeLeitora,
-    baralho: rodada.baralho,
-    carta: rodada.carta,
     resultado: rodada.resultado,
-    casasEspeciais: rodada.casasEspeciais,
     ...(quemAndou !== undefined &&
       parouEm && { efeitoPendente: { equipe: quemAndou, casaEspecial: parouEm } }),
   };
@@ -560,15 +557,20 @@ function encerrarRodada(rodada: RodadaEncerrada, equipes: Equipe[], quemAndou?: 
 /**
  * A equipe da vez (dada pela posição na ordem, com volta, pulando quem perdeu a vez) e a
  * leitora, sempre a seguinte à equipe que realmente joga, mesmo que esta tenha perdido a vez.
+ *
+ * Perder a vez pula a próxima jogada daquela equipe como equipe da vez. Cada equipe é pulada
+ * no máximo uma vez: se todas as equipes a partir da posição perderam a vez, a busca dá a
+ * volta e a primeira delas joga (as vezes perdidas se anulam). Quem joga nunca está em
+ * `perderamAVez`.
  */
 function vezDa(posicao: number, quantasEquipes: number, perdeuAVez: (equipe: number) => boolean) {
-  const perderamAVez: number[] = [];
+  const puladas: number[] = [];
   let equipeDaVez = posicao % quantasEquipes;
-  // Cada equipe é pulada no máximo uma vez, então a busca sempre termina.
-  while (perdeuAVez(equipeDaVez) && !perderamAVez.includes(equipeDaVez)) {
-    perderamAVez.push(equipeDaVez);
+  while (perdeuAVez(equipeDaVez) && !puladas.includes(equipeDaVez)) {
+    puladas.push(equipeDaVez);
     equipeDaVez = (equipeDaVez + 1) % quantasEquipes;
   }
+  const perderamAVez = puladas.filter((equipe) => equipe !== equipeDaVez);
   return {
     equipeDaVez,
     equipeLeitora: (equipeDaVez + 1) % quantasEquipes,

@@ -141,6 +141,7 @@ function rodadaCom(casas: number[], casasEspeciais: CasaEspecial[] = []): Estado
     carta,
     dica: 1,
     casasEspeciais,
+    rodada: 1,
   };
 }
 
@@ -173,6 +174,17 @@ describe('casa 50 e vitória', () => {
 
     expect(estado).toHaveProperty('equipes.0.casa', 50);
     expect(equipeVencedora(estado)).toBe(0);
+  });
+
+  it('a equipe que rouba e chega à casa 50 vence', () => {
+    const roubou = [
+      ...Array.from({ length: 10 }, () => ({ tipo: 'proximaDica' }) as const),
+      { tipo: 'registrarRoubo', equipe: 2 } as const,
+      ...revelarEMover,
+    ].reduce(reduzir, rodadaCom([30, 20, 48]));
+
+    expect(roubou).toHaveProperty('equipes.2.casa', 50);
+    expect(equipeVencedora(roubou)).toBe(2);
   });
 
   it('um efeito de casa que leva à casa 50 ou além vence, no meio da rodada', () => {
@@ -264,6 +276,28 @@ describe('perder a vez', () => {
     const { estado } = jogar(2, ['cai', 'erra']);
 
     expect(estado).toMatchObject({ fase: 'rodada', equipeDaVez: 1, perderamAVez: [0] });
+  });
+
+  it('com 2 equipes que perderam a vez, as duas puladas se anulam e a vez segue a ordem', () => {
+    // A 0 cai em Mara na rodada 1 e a 1, na rodada 2: na rodada 3 as duas estão marcadas.
+    const { vezes } = jogar(2, ['cai', 'cai', 'erra', 'erra', 'erra']);
+
+    expect(vezes).toEqual([
+      [0, 1],
+      [1, 0],
+      [0, 1], // a vez da 0 é pulada, a da 1 também, e volta para a 0
+      [1, 0],
+      [0, 1],
+    ]);
+  });
+
+  it('quem vai jogar nunca aparece entre as que perderam a vez', () => {
+    const { estado } = jogar(2, ['cai', 'cai']);
+
+    expect(estado).toMatchObject({ fase: 'rodada', equipeDaVez: 0, perderamAVez: [1] });
+    // As duas cumpriram a vez perdida.
+    expect(estado).not.toHaveProperty('equipes.0.perdeAVez');
+    expect(estado).not.toHaveProperty('equipes.1.perdeAVez');
   });
 
   it('a vez perdida é cumprida uma só vez', () => {

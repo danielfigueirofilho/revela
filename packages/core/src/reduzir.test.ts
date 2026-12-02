@@ -75,6 +75,9 @@ function emRoubo(estado: Estado): Extract<Estado, { fase: 'roubo' }> {
   return estado;
 }
 
+/** Invoca o Solo Scripturas; o app informa o instante (Date.now()) em que a busca começou. */
+const invocarSolo: Acao = { tipo: 'invocarSoloScripturas', inicio: 1_000_000 };
+
 function errarDicas(quantas: number): Acao[] {
   return Array.from({ length: quantas }, () => ({ tipo: 'proximaDica' }) as const);
 }
@@ -94,6 +97,18 @@ describe('iniciar partida', () => {
       casasEspeciais: [],
     });
   });
+
+  it.each([
+    ['no meio dos palpites', [...errarDicas(5), invocarSolo]],
+    ['no fim de uma rodada', [{ tipo: 'acertou' }, ...revelarEMover, { tipo: 'proximaRodada' }]],
+  ] as [string, Acao[]][])(
+    'começa uma partida limpa mesmo %s de outra, sem herdar nada dela',
+    (_, acoes) => {
+      const outra = aplicar(iniciar, ...errarDicas(2), ...acoes);
+
+      expect(reduzir(outra, iniciar)).toEqual(aplicar(iniciar));
+    },
+  );
 });
 
 describe('sorteio', () => {
@@ -495,6 +510,27 @@ describe('alternância das rodadas', () => {
     });
   });
 
+  it('conta as rodadas: a primeira é a rodada 1 e cada próxima rodada soma 1', () => {
+    const umaRodada: Acao[] = [
+      ...errarDicas(5),
+      invocarSolo,
+      { tipo: 'resultadoDoSoloScripturas', resultado: 'errou' },
+      ...revelarEMover,
+      { tipo: 'proximaRodada' },
+    ];
+    const primeira = aplicar(iniciar);
+    const terceira = [...umaRodada, ...umaRodada].reduce(reduzir, primeira);
+
+    expect(primeira).toMatchObject({ fase: 'rodada', rodada: 1 });
+    expect(terceira).toMatchObject({ fase: 'rodada', rodada: 3 });
+    // O número vale a rodada inteira, dos palpites ao tabuleiro, e o desfazer não o perde.
+    let estado = terceira;
+    for (const acao of [...umaRodada.slice(0, -1), { tipo: 'desfazer' } as const]) {
+      estado = reduzir(estado, acao);
+      expect(estado).toHaveProperty('rodada', 3);
+    }
+  });
+
   it('ignora a próxima rodada enquanto a rodada atual não terminou', () => {
     const emJogo = aplicar(iniciar, ...errarDicas(3));
 
@@ -620,7 +656,7 @@ describe('roubo', () => {
 
 describe('Solo Scripturas', () => {
   it('na dica 5, a equipe da vez troca o palpite pela busca na Bíblia', () => {
-    expect(aplicar(iniciar, ...errarDicas(4), { tipo: 'invocarSoloScripturas' })).toMatchObject({
+    expect(aplicar(iniciar, ...errarDicas(4), invocarSolo)).toMatchObject({
       fase: 'soloScripturas',
       equipeDaVez: 0,
       equipeLeitora: 1,
@@ -628,11 +664,20 @@ describe('Solo Scripturas', () => {
     });
   });
 
+  it('guarda o instante em que a busca começou, para o cronômetro contar a partir dele', () => {
+    const solo = aplicar(iniciar, ...errarDicas(4), {
+      tipo: 'invocarSoloScripturas',
+      inicio: 1_234_567,
+    });
+
+    expect(solo).toMatchObject({ fase: 'soloScripturas', inicio: 1_234_567 });
+  });
+
   it.each([1, 4, 10])('não está disponível na dica %i', (dica) => {
     const rodada = aplicar(iniciar, ...errarDicas(dica - 1));
 
     expect(soloScripturasDisponivel(rodada)).toBe(false);
-    expect(reduzir(rodada, { tipo: 'invocarSoloScripturas' })).toEqual(rodada);
+    expect(reduzir(rodada, invocarSolo)).toEqual(rodada);
   });
 
   it.each([5, 7, 9])('está disponível na dica %i', (dica) => {
@@ -644,12 +689,10 @@ describe('Solo Scripturas', () => {
     { dica: 6, casas: 4 },
     { dica: 9, casas: 1 },
   ])('acertar na dica $dica anda $casas casas, só depois da revelação', ({ dica, casas: anda }) => {
-    const acertou = aplicar(
-      iniciar,
-      ...errarDicas(dica - 1),
-      { tipo: 'invocarSoloScripturas' },
-      { tipo: 'resultadoDoSoloScripturas', resultado: 'acertou' },
-    );
+    const acertou = aplicar(iniciar, ...errarDicas(dica - 1), invocarSolo, {
+      tipo: 'resultadoDoSoloScripturas',
+      resultado: 'acertou',
+    });
 
     expect(acertou).toMatchObject({
       fase: 'fimDosPalpites',
@@ -666,7 +709,7 @@ describe('Solo Scripturas', () => {
     };
     const falhar: Acao[] = [
       ...errarDicas(6),
-      { tipo: 'invocarSoloScripturas' },
+      invocarSolo,
       { tipo: 'resultadoDoSoloScripturas', resultado },
     ];
 
@@ -689,11 +732,11 @@ describe('Solo Scripturas', () => {
   });
 
   it('só vale uma vez por rodada: durante a busca, só o resultado do Solo conta', () => {
-    const solo = aplicar(iniciar, ...errarDicas(4), { tipo: 'invocarSoloScripturas' });
+    const solo = aplicar(iniciar, ...errarDicas(4), invocarSolo);
 
     expect(soloScripturasDisponivel(solo)).toBe(false);
     for (const acao of [
-      { tipo: 'invocarSoloScripturas' },
+      invocarSolo,
       { tipo: 'proximaDica' },
       { tipo: 'acertou' },
       { tipo: 'revelar' },
@@ -724,7 +767,7 @@ describe('Solo Scripturas', () => {
     const estado = aplicar(
       { ...iniciar, casasEspeciais: [casaEspecial] },
       ...errarDicas(4),
-      { tipo: 'invocarSoloScripturas' },
+      invocarSolo,
       { tipo: 'resultadoDoSoloScripturas', resultado: 'acertou' },
       ...revelarEMover,
     );
@@ -791,6 +834,38 @@ describe('histórico de aparições', () => {
     expect(primeiraCarta(historico, 7)).toBe(primeiraCarta(historico, 7));
   });
 
+  it('quando todas as cartas da partida se esgotam, elas voltam começando pelas menos vistas', () => {
+    // Depois das 3 rodadas, o histórico do dispositivo já conta as 3 cartas.
+    const historico: Historico = {
+      pedro: { vezes: 3, ultimaVez: 10 },
+      rute: { vezes: 1, ultimaVez: 30 },
+      davi: { vezes: 2, ultimaVez: 20 },
+    };
+    const umaRodada: Acao[] = [{ tipo: 'acertou' }, ...revelarEMover];
+    for (let semente = 1; semente <= 30; semente++) {
+      let estado = reduzir(estadoInicial, {
+        tipo: 'iniciarPartida',
+        equipes: [{ cor: 'azul' }, { cor: 'laranja' }],
+        cartas: pessoas,
+        casasEspeciais: [],
+        semente,
+      });
+      const sorteadas: string[] = [];
+      for (let rodada = 1; rodada <= 3; rodada++) {
+        if (estado.fase !== 'rodada') throw new Error('a rodada não começou');
+        sorteadas.push(estado.carta.id);
+        estado = umaRodada.reduce(reduzir, estado);
+        if (rodada < 3) estado = reduzir(estado, { tipo: 'proximaRodada' });
+      }
+      expect([...sorteadas].sort()).toEqual(['davi', 'pedro', 'rute']);
+
+      const quarta = reduzir(estado, { tipo: 'proximaRodada', historico });
+
+      if (quarta.fase !== 'rodada') throw new Error('a rodada não começou');
+      expect(quarta.carta.id).toBe('rute');
+    }
+  });
+
   it('o sorteio da próxima rodada também prefere as cartas menos vistas', () => {
     const historico: Historico = { pedro: { vezes: 5, ultimaVez: 10 } };
     for (let semente = 1; semente <= 30; semente++) {
@@ -844,7 +919,7 @@ describe('desfazer', () => {
 
   it('desfazer o invocar do Solo Scripturas volta à mesma dica', () => {
     const naDica6 = aplicar(iniciar, ...errarDicas(5));
-    const solo = reduzir(naDica6, { tipo: 'invocarSoloScripturas' });
+    const solo = reduzir(naDica6, invocarSolo);
 
     expect(solo.fase).toBe('soloScripturas');
     expect(reduzir(solo, { tipo: 'desfazer' })).toEqual(naDica6);
@@ -853,11 +928,13 @@ describe('desfazer', () => {
   it.each(['acertou', 'errou', 'tempoEsgotado'] as const)(
     'desfazer o resultado "%s" do Solo Scripturas volta à busca na Bíblia',
     (resultado) => {
-      const solo = aplicar(tres, ...errarDicas(5), { tipo: 'invocarSoloScripturas' });
+      const solo = aplicar(tres, ...errarDicas(5), invocarSolo);
       const depois = reduzir(solo, { tipo: 'resultadoDoSoloScripturas', resultado });
 
       expect(depois.fase).not.toBe('soloScripturas');
+      // O cronômetro retoma o tempo que restava: o instante do começo volta junto.
       expect(reduzir(depois, { tipo: 'desfazer' })).toEqual(solo);
+      expect(reduzir(depois, { tipo: 'desfazer' })).toHaveProperty('inicio', 1_000_000);
     },
   );
 
@@ -881,7 +958,7 @@ describe('desfazer', () => {
     const inicio = aplicar(tres);
     const acoes: Acao[] = [
       ...errarDicas(5),
-      { tipo: 'invocarSoloScripturas' },
+      invocarSolo,
       { tipo: 'resultadoDoSoloScripturas', resultado: 'errou' },
       { tipo: 'registrarRoubo', equipe: 2 },
     ];
@@ -906,7 +983,7 @@ describe('desfazer', () => {
 
   it('uma ação ignorada não entra no que se desfaz', () => {
     const naDica3 = aplicar(iniciar, ...errarDicas(2));
-    const ignorada = reduzir(naDica3, { tipo: 'invocarSoloScripturas' });
+    const ignorada = reduzir(naDica3, invocarSolo);
 
     expect(reduzir(ignorada, { tipo: 'desfazer' })).toEqual(aplicar(iniciar, ...errarDicas(1)));
   });

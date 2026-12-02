@@ -13,13 +13,11 @@ export function partidaParaContinuar(salva: string | null): Estado | null {
   if (salva === null) return null;
   const estado = lerJson(salva);
   if (!temFase(estado)) return null;
-  if (FASES_SEM_PARTIDA_EM_ANDAMENTO.includes(estado.fase)) return null;
+  // Antes de começar não há o que continuar; depois da vitória, uma equipe está na casa 50.
+  if (estado.fase === 'preparacao') return null;
   if (alguemChegou(estado)) return null;
   return estado as Estado;
 }
-
-/** Antes de começar ou depois de terminar, não há o que continuar. */
-const FASES_SEM_PARTIDA_EM_ANDAMENTO: readonly string[] = ['preparacao', 'vitoria', 'fimDaPartida'];
 
 function alguemChegou(estado: object): boolean {
   const { equipes } = estado as { equipes?: unknown };

@@ -38,6 +38,7 @@ describe('partida salva', () => {
       carta,
       dica: 3,
       casasEspeciais: [],
+      rodada: 1,
       anteriores: [
         { fase: 'rodada', dica: 1 },
         { fase: 'rodada', dica: 2 },
@@ -78,10 +79,6 @@ describe('partida salva', () => {
     };
 
     expect(partidaParaContinuar(salvarPartida(chegou))).toBeNull();
-  });
-
-  it('não oferece uma partida que já está na fase de vitória', () => {
-    expect(partidaParaContinuar(JSON.stringify({ fase: 'vitoria', equipes: [] }))).toBeNull();
   });
 
   it('não oferece uma partida salva ilegível', () => {

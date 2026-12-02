@@ -6,7 +6,7 @@ const CASA_FINAL = 50;
 
 /**
  * Distância entre casas vizinhas, em unidades do mapa. As casas medem 36: mais perto
- * que o mínimo elas se cobrem; mais longe que o máximo a trilha parece quebrada.
+ * que o mínimo elas se cobrem; mais longe que o máximo o caminho parece quebrado.
  */
 const DISTANCIA_MINIMA = 32;
 const DISTANCIA_MAXIMA = 64;

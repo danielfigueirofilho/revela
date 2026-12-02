@@ -9,19 +9,19 @@ export function angulo(de: Ponto, para: Ponto): number {
   return (Math.atan2(para.y - de.y, para.x - de.x) * 180) / Math.PI;
 }
 
-/** Para onde a trilha segue na casa: a média das direções de chegada e de saída. */
-export function direcaoDaTrilha(casas: readonly Ponto[], casa: number): number {
+/** Para onde o caminho segue na casa: a média das direções de chegada e de saída. */
+export function direcaoDoCaminho(casas: readonly Ponto[], casa: number): number {
   const anterior = casas[Math.max(0, casa - 1)]!;
   const seguinte = casas[Math.min(casas.length - 1, casa + 1)]!;
   return angulo(anterior, seguinte);
 }
 
 /**
- * Para onde a seta de uma casa especial aponta: para a frente da trilha nas que
+ * Para onde a seta de uma casa especial aponta: para a frente do caminho nas que
  * mandam andar, para trás nas que mandam voltar.
  */
 export function direcaoDaSeta(casas: readonly Ponto[], casa: number, efeito: Efeito): number {
-  const frente = direcaoDaTrilha(casas, casa);
+  const frente = direcaoDoCaminho(casas, casa);
   return efeito.tipo === 'volte' ? frente + 180 : frente;
 }
 

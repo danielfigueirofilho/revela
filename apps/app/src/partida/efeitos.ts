@@ -1,6 +1,7 @@
 import type { Efeito } from '@revela/core';
 
-function casas(quantas: number): string {
+/** Quantas casas, por extenso no singular ou no plural: "1 casa", "3 casas". */
+export function quantasCasas(quantas: number): string {
   return quantas === 1 ? '1 casa' : `${quantas} casas`;
 }
 
@@ -8,9 +9,9 @@ function casas(quantas: number): string {
 export function descreverEfeito(efeito: Efeito): string {
   switch (efeito.tipo) {
     case 'ande':
-      return `Ande ${casas(efeito.casas)}`;
+      return `Ande ${quantasCasas(efeito.casas)}`;
     case 'volte':
-      return `Volte ${casas(efeito.casas)}`;
+      return `Volte ${quantasCasas(efeito.casas)}`;
     case 'percaAVez':
       return 'Perca a vez';
   }

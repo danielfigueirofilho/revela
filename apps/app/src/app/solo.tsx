@@ -22,7 +22,10 @@ const DURACAO_EM_SEGUNDOS = 60;
 export default function Solo() {
   const estado = usePartida((p) => p.estado);
   const despachar = usePartida((p) => p.despachar);
-  const restantes = useCronometro(DURACAO_EM_SEGUNDOS);
+  const restantes = useCronometro(
+    estado.fase === 'soloScripturas' ? estado.inicio : null,
+    DURACAO_EM_SEGUNDOS,
+  );
 
   if (estado.fase === 'roubo') return <Redirect href="/roubo" />;
   if (estado.fase === 'fimDosPalpites') return <Redirect href="/revelacao" />;
@@ -164,11 +167,16 @@ function Cronometro({ restantes, duracao }: { restantes: number; duracao: number
   );
 }
 
-/** Segundos que faltam, de `duracao` até 0, contados a partir da montagem da tela. */
-function useCronometro(duracao: number): number {
-  const [inicio] = useState(() => Date.now());
-  const [agora, setAgora] = useState(inicio);
-  const restantes = Math.max(0, duracao - Math.floor((agora - inicio) / 1000));
+/**
+ * Segundos que faltam, de `duracao` até 0, contados a partir de `inicio` (o instante, guardado
+ * no estado, em que o Solo começou). Assim, desfazer o resultado ou continuar a partida salva
+ * retoma o tempo que restava; se ele já acabou, a tela abre com o tempo esgotado.
+ */
+function useCronometro(inicio: number | null, duracao: number): number {
+  const [agora, setAgora] = useState(() => Date.now());
+  const decorridos = inicio === null ? 0 : Math.floor((agora - inicio) / 1000);
+  // Um relógio que voltou para trás não dá mais tempo do que a busca tem.
+  const restantes = Math.min(duracao, Math.max(0, duracao - decorridos));
 
   useEffect(() => {
     if (restantes === 0) return;
