@@ -23,3 +23,4 @@ export const cartaFixa: Carta = {
     'Derrubei as colunas do templo de Dagom.',
   ],
 };
+export * from './casas';
