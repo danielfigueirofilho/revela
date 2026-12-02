@@ -111,7 +111,8 @@ export type Acao =
     }
   | { tipo: 'proximaDica' }
   | { tipo: 'acertou' }
-  | { tipo: 'proximaRodada'; carta: Carta };
+  | { tipo: 'proximaRodada'; carta: Carta }
+  | { tipo: 'aplicarCasa' };
 
 export const estadoInicial: Estado = { fase: 'preparacao' };
 
@@ -133,7 +134,7 @@ export function reduzir(estado: Estado, acao: Acao): Estado {
       };
 
     case 'proximaRodada':
-      if (estado.fase !== 'fimDaRodada') return estado;
+      if (estado.fase !== 'fimDaRodada' || estado.efeitoPendente) return estado;
       // A ordem das equipes não muda: a vez passa para a seguinte.
       return {
         fase: 'rodada',
@@ -166,6 +167,33 @@ export function reduzir(estado: Estado, acao: Acao): Estado {
         estado.equipeDaVez,
       );
     }
+
+    case 'aplicarCasa': {
+      if (estado.fase !== 'fimDaRodada' || !estado.efeitoPendente) return estado;
+      const { equipe: quem, casaEspecial } = estado.efeitoPendente;
+      const aplicado = {
+        ...estado,
+        equipes: estado.equipes.map((equipe, i) =>
+          i === quem
+            ? { ...equipe, casa: destinoDoEfeito(casaEspecial.casa, casaEspecial.efeito) }
+            : equipe,
+        ),
+      };
+      delete aplicado.efeitoPendente;
+      return aplicado;
+    }
+  }
+}
+
+/** A casa a que um efeito leva o peão que parou em `casa`, sem passar da casa 0. */
+export function destinoDoEfeito(casa: number, efeito: Efeito): number {
+  switch (efeito.tipo) {
+    case 'ande':
+      return casa + efeito.casas;
+    case 'volte':
+      return Math.max(0, casa - efeito.casas);
+    case 'percaAVez':
+      return casa;
   }
 }
 

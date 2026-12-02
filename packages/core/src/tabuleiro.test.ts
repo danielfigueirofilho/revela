@@ -70,3 +70,40 @@ describe('parar numa casa especial', () => {
     expect(estado).not.toHaveProperty('efeitoPendente');
   });
 });
+
+describe('aplicar casa', () => {
+  it('"Ande N" leva o peão N casas à frente e encerra o efeito', () => {
+    const estado = aplicar(iniciar([marVermelho]), ...acertarAndando(10), {
+      tipo: 'aplicarCasa',
+    });
+
+    expect(estado).toHaveProperty('equipes.0.casa', 13);
+    expect(estado).not.toHaveProperty('efeitoPendente');
+  });
+
+  it('"Volte N" leva o peão N casas para trás', () => {
+    const estado = aplicar(iniciar([bezerro]), ...acertarAndando(8), { tipo: 'aplicarCasa' });
+
+    expect(estado).toHaveProperty('equipes.0.casa', 3);
+  });
+
+  it('o peão nunca vai abaixo da casa 0', () => {
+    const tropeco: CasaEspecial = { ...bezerro, casa: 4, efeito: { tipo: 'volte', casas: 9 } };
+
+    const estado = aplicar(iniciar([tropeco]), ...acertarAndando(4), { tipo: 'aplicarCasa' });
+
+    expect(estado).toHaveProperty('equipes.0.casa', 0);
+  });
+
+  it('é ignorado quando não há efeito pendente', () => {
+    const encerrada = aplicar(iniciar([marVermelho]), ...acertarAndando(9));
+
+    expect(reduzir(encerrada, { tipo: 'aplicarCasa' })).toEqual(encerrada);
+  });
+
+  it('a próxima rodada espera o efeito pendente ser aplicado', () => {
+    const pendente = aplicar(iniciar([marVermelho]), ...acertarAndando(10));
+
+    expect(reduzir(pendente, { tipo: 'proximaRodada', carta })).toEqual(pendente);
+  });
+});
