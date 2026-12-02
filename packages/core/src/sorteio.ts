@@ -8,7 +8,10 @@ import type { Carta, Categoria } from './reduzir';
 export interface EntradaDoSorteio {
   /** Todas as cartas da partida. */
   cartas: readonly Carta[];
-  /** Ids das cartas que já saíram na partida, na ordem em que saíram. */
+  /**
+   * Ids das cartas que já saíram na partida, na ordem em que saíram, desde a
+   * última vez que todas se esgotaram.
+   */
   jogadas: readonly string[];
   /** Estado do gerador de números pseudoaleatórios. */
   semente: number;
@@ -16,7 +19,7 @@ export interface EntradaDoSorteio {
 
 export interface ResultadoDoSorteio {
   carta: Carta;
-  /** As jogadas depois deste sorteio, já com a carta sorteada. */
+  /** As jogadas depois deste sorteio, já com a carta sorteada (recomeça quando o baralho se esgota). */
   jogadas: string[];
   /** A semente para o próximo sorteio. */
   semente: number;
@@ -25,10 +28,15 @@ export interface ResultadoDoSorteio {
 /**
  * Sorteia a próxima carta da partida: primeiro uma categoria, entre as que
  * ainda têm cartas que não saíram, e depois uma carta dessa categoria.
+ * Se todas as cartas já saíram, elas voltam ao sorteio.
  * Função pura: a mesma entrada dá a mesma saída.
  */
 export function sortearCarta({ cartas, jogadas, semente }: EntradaDoSorteio): ResultadoDoSorteio {
-  const disponiveis = cartas.filter((carta) => !jogadas.includes(carta.id));
+  const naoJogadas = cartas.filter((carta) => !jogadas.includes(carta.id));
+  // Todas já saíram: as jogadas voltam ao sorteio e a contagem recomeça.
+  const esgotou = naoJogadas.length === 0;
+  const disponiveis = esgotou ? cartas : naoJogadas;
+  const jogadasAntes = esgotou ? [] : jogadas;
 
   const categorias = categoriasDe(disponiveis);
   const [indiceDaCategoria, sementeDaCarta] = sortearIndice(semente, categorias.length);
@@ -39,7 +47,7 @@ export function sortearCarta({ cartas, jogadas, semente }: EntradaDoSorteio): Re
   const [indiceDaCarta, proximaSemente] = sortearIndice(sementeDaCarta, candidatas.length);
   const carta = candidatas[indiceDaCarta];
   if (!carta) throw new Error('O baralho da partida está vazio.');
-  return { carta, jogadas: [...jogadas, carta.id], semente: proximaSemente };
+  return { carta, jogadas: [...jogadasAntes, carta.id], semente: proximaSemente };
 }
 
 /** As categorias presentes nas cartas, sem repetir, na ordem em que aparecem. */

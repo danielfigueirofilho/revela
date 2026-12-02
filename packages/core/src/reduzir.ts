@@ -15,7 +15,7 @@ export interface Carta {
 /** As cartas da partida e o que o sorteio precisa lembrar entre as rodadas. */
 export interface Baralho {
   cartas: readonly Carta[];
-  /** Ids das cartas que já saíram na partida. */
+  /** Ids das cartas que já saíram na partida, desde a última vez que todas se esgotaram. */
   jogadas: readonly string[];
   /** Semente do próximo sorteio. */
   semente: number;

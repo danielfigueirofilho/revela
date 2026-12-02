@@ -131,6 +131,21 @@ describe('sorteio', () => {
     }
   });
 
+  it('quando todas as cartas se esgotam, as já jogadas voltam ao sorteio', () => {
+    const pequeno = [
+      criarCarta('pedro', 'pessoa'),
+      criarCarta('jerico', 'lugar'),
+      criarCarta('mana', 'coisa'),
+    ];
+    for (let semente = 1; semente <= 20; semente++) {
+      const sorteadas = cartasDaPartida(pequeno, semente, 6);
+
+      // A segunda volta também não repete carta até esgotar de novo.
+      expect([...sorteadas.slice(0, 3)].sort()).toEqual(['jerico', 'mana', 'pedro']);
+      expect([...sorteadas.slice(3)].sort()).toEqual(['jerico', 'mana', 'pedro']);
+    }
+  });
+
   it('é previsível: a mesma semente sorteia a mesma carta', () => {
     expect(primeiraCarta(42)).toBe(primeiraCarta(42));
   });
