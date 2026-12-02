@@ -1,63 +1,89 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { OlhoAberto, OlhoFechado } from '../icones';
+import { cor, espaco, fonte, raio, tipo } from '../tema';
 
 interface Props {
   resposta: string;
   outrosNomes?: readonly string[] | undefined;
+  /** A linha de baixo enquanto a resposta está escondida. */
+  legenda: string;
+  /** Na tela escura do Solo Scripturas. */
+  noite?: boolean;
 }
 
 /**
- * A resposta e os outros nomes, ocultos até a equipe leitora tocar, para quem
- * dá o palpite não ver por cima do ombro. Para voltar a ocultar a cada dica,
- * a tela troca a `key`.
+ * A resposta e os outros nomes, à mostra só enquanto a equipe leitora segura o dedo,
+ * para quem dá o palpite não ver por cima do ombro.
  */
-export function Conferir({ resposta, outrosNomes }: Props) {
+export function Conferir({ resposta, outrosNomes, legenda, noite = false }: Props) {
   const [visivel, setVisivel] = useState(false);
+  const temOutrosNomes = !!outrosNomes && outrosNomes.length > 0;
 
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={visivel ? 'Ocultar a resposta' : 'Tocar para conferir a resposta'}
-      onPress={() => setVisivel((v) => !v)}
-      style={styles.conferir}
+      accessibilityLabel="Segure para conferir a resposta"
+      accessibilityValue={visivel ? { text: resposta } : undefined}
+      onPressIn={() => setVisivel(true)}
+      onPressOut={() => setVisivel(false)}
+      style={[styles.caixa, noite && styles.caixaNoite]}
     >
-      {visivel ? (
-        <>
-          <Text style={styles.resposta}>{resposta}</Text>
-          {outrosNomes && outrosNomes.length > 0 && (
-            <Text style={styles.outrosNomes}>Outros nomes: {outrosNomes.join(', ')}</Text>
-          )}
-          <Text style={styles.aviso}>Toque para ocultar</Text>
-        </>
-      ) : (
-        <Text style={styles.aviso}>Tocar para conferir</Text>
-      )}
+      <View style={[styles.olho, noite && styles.olhoNoite]}>
+        {visivel ? <OlhoAberto tamanho={22} /> : <OlhoFechado tamanho={22} />}
+      </View>
+      <View style={styles.textos}>
+        {visivel ? (
+          <>
+            <Text style={[styles.resposta, noite && styles.textoNoite]}>{resposta}</Text>
+            {temOutrosNomes && (
+              <Text style={[styles.legenda, noite && styles.legendaNoite]}>
+                Também: {outrosNomes.join(', ')}
+              </Text>
+            )}
+          </>
+        ) : (
+          <>
+            <Text style={[styles.titulo, noite && styles.textoNoite]}>Segure para conferir</Text>
+            <Text style={[styles.legenda, noite && styles.legendaNoite]}>{legenda}</Text>
+          </>
+        )}
+      </View>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  conferir: {
-    borderWidth: 2,
-    borderStyle: 'dashed',
-    borderColor: '#c9a27a',
-    borderRadius: 12,
-    padding: 16,
+  caixa: {
+    flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
+    gap: espaco.grande,
+    minHeight: 64,
+    paddingVertical: espaco.medio,
+    paddingHorizontal: espaco.grande,
+    borderWidth: 1.5,
+    borderStyle: 'dashed',
+    borderColor: cor.bordaForte,
+    borderRadius: raio.medio,
+    backgroundColor: cor.superficieApagada,
   },
-  resposta: {
-    fontSize: 24,
-    fontWeight: '800',
-    color: '#3b2412',
+  caixaNoite: {
+    borderColor: cor.noiteBorda,
+    backgroundColor: cor.noiteSuperficie,
   },
-  outrosNomes: {
-    fontSize: 16,
-    color: '#6b4a2f',
-    textAlign: 'center',
+  olho: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: cor.marrom,
   },
-  aviso: {
-    fontSize: 15,
-    color: '#8a4b1f',
-  },
+  olhoNoite: { backgroundColor: cor.noiteBorda },
+  textos: { flex: 1 },
+  titulo: { fontFamily: fonte.display, fontSize: 16, lineHeight: 20, color: cor.texto },
+  resposta: { fontFamily: fonte.displayPreta, fontSize: 22, lineHeight: 26, color: cor.texto },
+  textoNoite: { color: cor.superficie },
+  legenda: { ...tipo.legenda, fontSize: 14, color: cor.textoSuave },
+  legendaNoite: { color: cor.noiteTexto },
 });

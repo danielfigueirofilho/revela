@@ -49,9 +49,30 @@ export const cor = {
   /** Etiqueta de categoria (ex.: "PESSOA"). */
   categoria: '#42789b',
 
+  /** As dicas ainda não lidas na barra de progresso. */
+  apagado: '#ebdfc4',
+
   /** Tela escura do Solo Scripturas. */
   noite: '#15171a',
   noiteSuperficie: '#1f2328',
+  /** Bordas e base do botão de contorno na tela escura. */
+  noiteBorda: '#3a3f46',
+  /** O trilho do cronômetro, por baixo do arco dourado. */
+  noiteTrilho: '#36383b',
+  /** O miolo do cronômetro, um pouco mais claro que a noite. */
+  noiteMiolo: '#2a2a2a',
+  noiteTexto: '#c9c3b8',
+  noiteTextoApagado: '#9a958c',
+  /** Aviso em vermelho sobre a noite ("Se errar, perde a vez"). */
+  vermelhoClaro: '#e0726b',
+
+  /** Faixas claras dos raios atrás da equipe (passe e vitória). */
+  brilho: 'rgba(255, 255, 255, 0.09)',
+  /** Caixas escurecidas sobre a cor da equipe (passe, contagem do roubo). */
+  veu: 'rgba(20, 24, 40, 0.16)',
+  /** Números apagados da contagem do roubo. */
+  veuClaro: 'rgba(255, 255, 255, 0.16)',
+  textoSobreCor: 'rgba(255, 255, 255, 0.82)',
 
   /** Cores das equipes no protótipo, com a base escura de cada uma. */
   equipe: {
@@ -65,6 +86,13 @@ export const cor = {
     azul: '#264d73',
     laranja: '#74311b',
     amarela: '#7e541a',
+  },
+  /** Tom claro de cada equipe, para marcas sobre fundos escuros ou coloridos. */
+  equipeClara: {
+    roxa: '#c5a8ee',
+    azul: '#9ec6ee',
+    laranja: '#f2a888',
+    amarela: '#f3cd86',
   },
 
   /** O mapa do tabuleiro. */
@@ -91,6 +119,10 @@ export const cor = {
     montanha: '#a77c53',
     montanhaSombra: '#86603e',
     castelo: '#e4d0a6',
+    /** O brilho claro atrás de Canaã e do monte Sinai. */
+    brilho: '#f3deb3',
+    /** A sombra do peão no chão. */
+    sombraDoPeao: 'rgba(60, 40, 20, 0.22)',
     /** Pássaros e outros riscos de enfeite. */
     risco: '#d8c6a1',
   },
@@ -185,6 +217,10 @@ export const sombra = {
   },
   painel: {
     boxShadow: '0px -6px 24px rgba(60, 40, 20, 0.14)',
+  },
+  /** O halo dourado em volta do cronômetro do Solo Scripturas. */
+  brilhoDourado: {
+    boxShadow: '0px 0px 60px rgba(207, 161, 76, 0.16)',
   },
 } as const satisfies Record<string, ViewStyle>;
 

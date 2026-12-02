@@ -1,14 +1,21 @@
-import { Pressable, StyleSheet } from 'react-native';
+import { Pressable, StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
+import { base, cor } from '../tema';
 import { usePartida } from './usePartida';
 
 /**
- * Botão redondo, no canto superior esquerdo das telas dos palpites, que volta a
- * última ação da rodada (protótipo: "03 · Dica"). Fica apagado no começo da rodada,
- * quando não há o que desfazer. A tela de cada fase redireciona para a tela certa
- * depois de desfazer.
+ * Botão redondo que volta a última ação da rodada (protótipo: "03 · Dica"). Fica
+ * apagado no começo da rodada, quando não há o que desfazer. A tela de cada fase
+ * redireciona para a tela certa depois de desfazer.
  */
-export function Desfazer() {
+export function Desfazer({
+  estilo,
+  noite = false,
+}: {
+  estilo?: StyleProp<ViewStyle>;
+  /** Na tela escura do Solo Scripturas. */
+  noite?: boolean;
+}) {
   const pode = usePartida((p) => 'anteriores' in p.estado && !!p.estado.anteriores?.length);
   const despachar = usePartida((p) => p.despachar);
 
@@ -21,24 +28,27 @@ export function Desfazer() {
       onPress={() => despachar({ tipo: 'desfazer' })}
       style={({ pressed }) => [
         styles.botao,
-        !pode && styles.desabilitado,
+        base(noite ? cor.noiteBorda : cor.bordaForte, pressed ? 1 : 4),
+        noite && styles.noite,
         pressed && styles.pressionado,
+        !pode && styles.desabilitado,
+        estilo,
       ]}
     >
-      <IconeDesfazer />
+      <IconeDesfazer cor={noite ? cor.noiteTexto : cor.marrom} />
     </Pressable>
   );
 }
 
 /** Seta de desfazer (forma do "undo-2" do Lucide, ISC). */
-function IconeDesfazer() {
+function IconeDesfazer({ cor: corDoIcone }: { cor: string }) {
   return (
     <Svg
       width={22}
       height={22}
       viewBox="0 0 24 24"
       fill="none"
-      stroke={COR_DO_ICONE}
+      stroke={corDoIcone}
       strokeWidth={2.5}
       strokeLinecap="round"
       strokeLinejoin="round"
@@ -49,31 +59,21 @@ function IconeDesfazer() {
   );
 }
 
-const COR_DO_ICONE = '#6b4a2f';
-const BORDA = '#c9b48f';
+/** O diâmetro dos botões redondos do topo (desfazer, mapa). */
+export const TAMANHO_DO_BOTAO_REDONDO = 44;
 
 const styles = StyleSheet.create({
   botao: {
-    position: 'absolute',
-    top: 16,
-    left: 16,
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    borderWidth: 2,
-    // A borda de baixo mais grossa dá o relevo dos botões do protótipo.
-    borderBottomWidth: 4,
-    borderColor: BORDA,
-    backgroundColor: '#fffcf5',
+    width: TAMANHO_DO_BOTAO_REDONDO,
+    height: TAMANHO_DO_BOTAO_REDONDO,
+    borderRadius: TAMANHO_DO_BOTAO_REDONDO / 2,
+    borderWidth: 1.5,
+    borderColor: cor.borda,
+    backgroundColor: cor.superficie,
     alignItems: 'center',
     justifyContent: 'center',
-    zIndex: 1,
   },
-  desabilitado: {
-    opacity: 0.35,
-  },
-  pressionado: {
-    borderBottomWidth: 2,
-    transform: [{ translateY: 2 }],
-  },
+  noite: { borderColor: cor.noiteBorda, backgroundColor: cor.noiteSuperficie },
+  desabilitado: { opacity: 0.45 },
+  pressionado: { transform: [{ translateY: 3 }] },
 });

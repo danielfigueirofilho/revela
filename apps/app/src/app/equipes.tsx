@@ -4,16 +4,31 @@ import {
   MINIMO_DE_EQUIPES,
   equipesValidas,
   nomePadrao,
-  type Cor,
   type EquipePreparada,
 } from '@revela/core';
 import { cartas, casasEspeciais } from '@revela/content';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
+import { Alca, Fechar, Mais } from '../icones';
 import { Botao } from '../partida/Botao';
-import { CORES_NA_TELA } from '../partida/cores';
+import { CirculoDaEquipe } from '../partida/CirculoDaEquipe';
+import { Jornada } from '../partida/Jornada';
+import { Logo } from '../partida/Logo';
+import { Tela } from '../partida/Tela';
 import { usePartida } from '../partida/usePartida';
+import { base, cor, espaco, fonte, juntarSombras, raio, sombra, tipo } from '../tema';
+
+/** Altura de cada cartão de equipe e o espaço entre eles: o passo de um arrasto. */
+const ALTURA_DA_LINHA = 66;
+const ESPACO_ENTRE_LINHAS = 12;
+const PASSO = ALTURA_DA_LINHA + ESPACO_ENTRE_LINHAS;
+
+interface Arrasto {
+  de: number;
+  dy: number;
+}
 
 /**
  * Preparação da partida: de 2 a 4 equipes, cada uma com uma cor que nenhuma
@@ -22,31 +37,40 @@ import { usePartida } from '../partida/usePartida';
  */
 export default function Equipes() {
   const despachar = usePartida((p) => p.despachar);
-  const [equipes, setEquipes] = useState<EquipePreparada[]>([{ cor: 'azul' }, { cor: 'vermelha' }]);
+  const [equipes, setEquipes] = useState<EquipePreparada[]>([{ cor: 'roxa' }, { cor: 'azul' }]);
+  const [arrasto, setArrasto] = useState<Arrasto | null>(null);
 
   const coresLivres = CORES.filter((cor) => !equipes.some((equipe) => equipe.cor === cor));
+  const proximaCor = coresLivres[0];
 
   function alterar(indice: number, mudanca: Partial<EquipePreparada>) {
     setEquipes((atuais) => atuais.map((e, i) => (i === indice ? { ...e, ...mudanca } : e)));
   }
 
   function adicionar() {
-    const cor = coresLivres[0];
-    if (cor) setEquipes((atuais) => [...atuais, { cor }]);
+    if (proximaCor) setEquipes((atuais) => [...atuais, { cor: proximaCor }]);
   }
 
   function remover(indice: number) {
     setEquipes((atuais) => atuais.filter((_, i) => i !== indice));
   }
 
-  function subir(indice: number) {
+  /** Troca a cor da equipe pela próxima cor que nenhuma outra usa. */
+  function trocarCor(indice: number) {
+    const atual = equipes[indice];
+    if (!atual) return;
+    const depois = CORES.slice(CORES.indexOf(atual.cor) + 1).concat(CORES);
+    const livre = depois.find((c) => coresLivres.includes(c));
+    if (livre) alterar(indice, { cor: livre });
+  }
+
+  function mover(de: number, para: number) {
     setEquipes((atuais) => {
-      const acima = atuais[indice - 1];
-      const atual = atuais[indice];
-      if (!acima || !atual) return atuais;
+      const destino = Math.max(0, Math.min(atuais.length - 1, para));
+      if (destino === de) return atuais;
       const novas = [...atuais];
-      novas[indice - 1] = atual;
-      novas[indice] = acima;
+      const [movida] = novas.splice(de, 1);
+      if (movida) novas.splice(destino, 0, movida);
       return novas;
     });
   }
@@ -58,153 +82,239 @@ export default function Equipes() {
     router.replace('/passe');
   }
 
+  const destinoDoArrasto = arrasto
+    ? Math.max(0, Math.min(equipes.length - 1, arrasto.de + Math.round(arrasto.dy / PASSO)))
+    : null;
+
+  /** Quanto cada cartão sai do lugar enquanto outro é arrastado por cima dele. */
+  function deslocamento(indice: number): number {
+    if (!arrasto || destinoDoArrasto === null) return 0;
+    const { de, dy } = arrasto;
+    if (indice === de) return dy;
+    if (de < indice && indice <= destinoDoArrasto) return -PASSO;
+    if (destinoDoArrasto <= indice && indice < de) return PASSO;
+    return 0;
+  }
+
   return (
-    <ScrollView contentContainerStyle={styles.tela}>
-      <Text style={styles.titulo}>Equipes</Text>
-      <Text style={styles.ajuda}>
-        A ordem abaixo é a ordem da partida e não muda depois do início.
-      </Text>
+    <Tela rolar>
+      <View style={styles.topo}>
+        <Logo frase="Do Egito até Canaã, uma dica por vez." />
+      </View>
 
-      {equipes.map((equipe, indice) => (
-        <View key={equipe.cor} style={styles.equipe}>
-          <View style={styles.linha}>
-            <Text style={styles.ordem}>{indice + 1}º</Text>
-            <TextInput
-              style={styles.nome}
-              value={equipe.nome ?? ''}
-              placeholder={nomePadrao(equipe.cor)}
-              placeholderTextColor="#8c7560"
-              onChangeText={(nome) => alterar(indice, { nome })}
-              accessibilityLabel={`Nome da ${indice + 1}ª equipe`}
-            />
-            {indice > 0 && (
-              <Acao rotulo="↑" descricao="Subir na ordem" onPress={() => subir(indice)} />
-            )}
-            {equipes.length > MINIMO_DE_EQUIPES && (
-              <Acao rotulo="✕" descricao="Remover equipe" onPress={() => remover(indice)} />
-            )}
-          </View>
-          <View style={styles.linha}>
-            {[equipe.cor, ...coresLivres].map((cor) => (
-              <Amostra
-                key={cor}
-                cor={cor}
-                escolhida={cor === equipe.cor}
-                onPress={() => alterar(indice, { cor })}
-              />
-            ))}
-          </View>
-        </View>
-      ))}
+      <View style={styles.cabecalho}>
+        <Text style={styles.titulo}>Equipes</Text>
+        <Text style={styles.dica}>Arraste para mudar a ordem</Text>
+      </View>
 
-      {equipes.length < MAXIMO_DE_EQUIPES && (
-        <Botao titulo="Adicionar equipe" variante="secundario" onPress={adicionar} />
-      )}
-      {equipesValidas(equipes) && <Botao titulo="Começar partida" onPress={iniciarPartida} />}
-    </ScrollView>
+      <View style={styles.lista}>
+        {equipes.map((equipe, indice) => (
+          <CartaoDaEquipe
+            key={equipe.cor}
+            equipe={equipe}
+            indice={indice}
+            total={equipes.length}
+            deslocamento={deslocamento(indice)}
+            arrastando={arrasto?.de === indice}
+            podeRemover={equipes.length > MINIMO_DE_EQUIPES}
+            podeTrocarCor={coresLivres.length > 0}
+            aoMudarNome={(nome) => alterar(indice, { nome })}
+            aoTrocarCor={() => trocarCor(indice)}
+            aoRemover={() => remover(indice)}
+            aoArrastar={(dy) => setArrasto({ de: indice, dy })}
+            aoSoltar={(dy) => {
+              setArrasto(null);
+              mover(indice, indice + Math.round(dy / PASSO));
+            }}
+            aoMover={(para) => mover(indice, para)}
+          />
+        ))}
+
+        {equipes.length < MAXIMO_DE_EQUIPES && proximaCor && (
+          <Pressable
+            accessibilityRole="button"
+            onPress={adicionar}
+            style={({ pressed }) => [styles.adicionar, pressed && styles.apertado]}
+          >
+            <View style={styles.mais}>
+              <Mais tamanho={20} cor={cor.ouroTexto} />
+            </View>
+            <Text style={styles.textoAdicionar}>Adicionar {nomePadrao(proximaCor)}</Text>
+          </Pressable>
+        )}
+      </View>
+
+      <View style={styles.pe}>
+        <Jornada equipes={equipes.map((e) => e.cor)} />
+        <Text style={styles.legenda}>Todos os peões começam no Egito, na casa 0.</Text>
+        <Botao
+          titulo="Começar a jornada"
+          grande
+          desabilitado={!equipesValidas(equipes)}
+          onPress={iniciarPartida}
+          estilo={sombra.flutuante}
+        />
+      </View>
+    </Tela>
   );
 }
 
-function Amostra({
-  cor,
-  escolhida,
-  onPress,
-}: {
-  cor: Cor;
-  escolhida: boolean;
-  onPress: () => void;
-}) {
+interface PropsDoCartao {
+  equipe: EquipePreparada;
+  indice: number;
+  total: number;
+  deslocamento: number;
+  arrastando: boolean;
+  podeRemover: boolean;
+  podeTrocarCor: boolean;
+  aoMudarNome: (nome: string) => void;
+  aoTrocarCor: () => void;
+  aoRemover: () => void;
+  aoArrastar: (dy: number) => void;
+  aoSoltar: (dy: number) => void;
+  aoMover: (para: number) => void;
+}
+
+function CartaoDaEquipe({
+  equipe,
+  indice,
+  total,
+  deslocamento,
+  arrastando,
+  podeRemover,
+  podeTrocarCor,
+  aoMudarNome,
+  aoTrocarCor,
+  aoRemover,
+  aoArrastar,
+  aoSoltar,
+  aoMover,
+}: PropsDoCartao) {
+  const arrastar = usePanGesture({
+    runOnJS: true,
+    onUpdate: (e) => aoArrastar(e.translationY),
+    onDeactivate: (e) => aoSoltar(e.translationY),
+  });
+  const nome = nomePadrao(equipe.cor);
+
   return (
-    <Pressable
-      accessibilityRole="radio"
-      accessibilityState={{ selected: escolhida }}
-      accessibilityLabel={nomePadrao(cor).replace('Equipe', 'Cor')}
-      onPress={onPress}
-      style={[
-        styles.amostra,
-        { backgroundColor: CORES_NA_TELA[cor] },
-        escolhida && styles.amostraEscolhida,
+    <View
+      accessibilityActions={[
+        ...(indice > 0 ? [{ name: 'subir', label: 'Subir na ordem' }] : []),
+        ...(indice < total - 1 ? [{ name: 'descer', label: 'Descer na ordem' }] : []),
       ]}
-    />
-  );
-}
-
-function Acao({
-  rotulo,
-  descricao,
-  onPress,
-}: {
-  rotulo: string;
-  descricao: string;
-  onPress: () => void;
-}) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={descricao}
-      onPress={onPress}
-      style={styles.acao}
+      onAccessibilityAction={(e) =>
+        aoMover(e.nativeEvent.actionName === 'subir' ? indice - 1 : indice + 1)
+      }
+      style={[
+        styles.cartao,
+        { transform: [{ translateY: deslocamento }] },
+        arrastando && styles.arrastando,
+      ]}
     >
-      <Text style={styles.acaoTexto}>{rotulo}</Text>
-    </Pressable>
+      <Text style={styles.ordem}>{indice + 1}</Text>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`Trocar a cor da ${indice + 1}ª equipe`}
+        disabled={!podeTrocarCor}
+        onPress={aoTrocarCor}
+      >
+        <CirculoDaEquipe equipe={equipe.cor} tamanho={42} />
+      </Pressable>
+      <TextInput
+        style={styles.nome}
+        value={equipe.nome ?? ''}
+        placeholder={nome}
+        placeholderTextColor={cor.texto}
+        onChangeText={aoMudarNome}
+        accessibilityLabel={`Nome da ${indice + 1}ª equipe`}
+      />
+      {podeRemover && (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`Remover a ${indice + 1}ª equipe`}
+          onPress={aoRemover}
+          hitSlop={8}
+          style={styles.acao}
+        >
+          <Fechar tamanho={16} />
+        </Pressable>
+      )}
+      <GestureDetector gesture={arrastar}>
+        <View style={styles.acao} accessibilityLabel="Arrastar para mudar a ordem">
+          <Alca tamanho={20} />
+        </View>
+      </GestureDetector>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  tela: {
-    padding: 24,
-    gap: 16,
+  topo: { paddingTop: espaco.enorme, paddingBottom: espaco.enorme },
+  cabecalho: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    justifyContent: 'space-between',
+    paddingHorizontal: 4,
   },
-  titulo: {
-    fontSize: 26,
-    fontWeight: '700',
-    color: '#3b2412',
-  },
-  ajuda: {
-    fontSize: 16,
-    color: '#6b4a2f',
-  },
-  equipe: {
-    gap: 12,
-    padding: 16,
-    borderRadius: 12,
-    backgroundColor: '#f3e8d4',
-  },
-  linha: {
+  titulo: { ...tipo.subtitulo, fontSize: 22, lineHeight: 28, color: cor.texto },
+  dica: { fontFamily: fonte.displayForte, fontSize: 13, letterSpacing: 0.4, color: cor.textoSuave },
+  lista: { gap: ESPACO_ENTRE_LINHAS },
+  cartao: {
+    height: ALTURA_DA_LINHA,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
+    gap: espaco.medio,
+    paddingLeft: espaco.grande,
+    paddingRight: espaco.pequeno,
+    borderWidth: 1.5,
+    borderColor: cor.borda,
+    borderRadius: raio.medio,
+    backgroundColor: cor.superficie,
+    ...base(cor.bordaForte, 4),
+  },
+  arrastando: {
+    zIndex: 1,
+    ...juntarSombras(base(cor.bordaForte, 4), sombra.flutuante),
   },
   ordem: {
-    fontSize: 18,
-    fontWeight: '700',
-    color: '#8a4b1f',
+    width: 14,
+    fontFamily: fonte.displayPreta,
+    fontSize: 17,
+    color: cor.textoDesabilitado,
   },
   nome: {
     flex: 1,
+    minWidth: 0,
+    ...tipo.nome,
     fontSize: 18,
-    color: '#3b2412',
-    paddingVertical: 8,
-    borderBottomWidth: 2,
-    borderBottomColor: '#c9a77c',
+    color: cor.texto,
+    paddingVertical: espaco.pequeno,
   },
-  amostra: {
+  acao: { width: 32, height: 44, alignItems: 'center', justifyContent: 'center' },
+  adicionar: {
+    height: ALTURA_DA_LINHA,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: espaco.grande,
+    borderWidth: 1.5,
+    borderStyle: 'dashed',
+    borderColor: cor.bordaForte,
+    borderRadius: raio.medio,
+  },
+  apertado: { opacity: 0.7 },
+  mais: {
     width: 40,
     height: 40,
     borderRadius: 20,
-  },
-  amostraEscolhida: {
-    borderWidth: 4,
-    borderColor: '#3b2412',
-  },
-  acao: {
-    width: 40,
-    height: 40,
+    borderWidth: 1.5,
+    borderStyle: 'dashed',
+    borderColor: cor.ouroTexto,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  acaoTexto: {
-    fontSize: 20,
-    color: '#8a4b1f',
-  },
+  textoAdicionar: { ...tipo.nome, color: cor.ouroTexto },
+  pe: { flex: 1, justifyContent: 'flex-end', gap: espaco.grande, paddingTop: espaco.enorme },
+  legenda: { ...tipo.corpo, fontSize: 15, color: cor.textoSuave, textAlign: 'center' },
 });

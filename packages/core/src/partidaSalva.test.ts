@@ -13,7 +13,7 @@ const carta: Carta = {
 function partidaNaDica3(): Estado {
   let estado = reduzir(estadoInicial, {
     tipo: 'iniciarPartida',
-    equipes: [{ cor: 'azul' }, { cor: 'vermelha', nome: 'Leões' }],
+    equipes: [{ cor: 'azul' }, { cor: 'laranja', nome: 'Leões' }],
     cartas: [carta],
     semente: 1,
     casasEspeciais: [],
@@ -30,7 +30,7 @@ describe('partida salva', () => {
       fase: 'rodada',
       equipes: [
         { nome: 'Equipe Azul', cor: 'azul', casa: 0 },
-        { nome: 'Leões', cor: 'vermelha', casa: 0 },
+        { nome: 'Leões', cor: 'laranja', casa: 0 },
       ],
       equipeDaVez: 0,
       equipeLeitora: 1,

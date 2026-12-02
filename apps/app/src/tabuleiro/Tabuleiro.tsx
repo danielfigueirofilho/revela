@@ -9,10 +9,9 @@ import {
   useSimultaneousGestures,
 } from 'react-native-gesture-handler';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
-import { CORES_NA_TELA } from '../partida/cores';
 import { base, cor, juntarSombras, raio, sombra } from '../tema';
 import { deslocamentoNaCasa } from './geometria';
-import { Mais, Menos } from './icones';
+import { Mais, Menos } from '../icones';
 import { Mapa } from './Mapa';
 import { Peao } from './Peao';
 
@@ -192,7 +191,7 @@ export function Tabuleiro({
             {equipes.map((equipe, i) => (
               <Peao
                 key={equipe.cor}
-                corDaEquipe={CORES_NA_TELA[equipe.cor]}
+                corDaEquipe={cor.equipe[equipe.cor]}
                 casa={equipe.casa}
                 casaInicial={casasIniciais[i] ?? equipe.casa}
                 deslocamento={deslocamentos[i]!}

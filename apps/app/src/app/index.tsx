@@ -1,9 +1,17 @@
+import { CORES, type Estado } from '@revela/core';
 import { Redirect, router } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Botao } from '../partida/Botao';
+import { CirculoDaEquipe } from '../partida/CirculoDaEquipe';
+import { Jornada } from '../partida/Jornada';
+import { Logo } from '../partida/Logo';
+import { Tela } from '../partida/Tela';
 import { haPartidaEmAndamento, usePartida } from '../partida/usePartida';
 import { esquecerCasas } from '../tabuleiro/casasLembradas';
+import { base, cor, espaco, fonte, raio, tipo } from '../tema';
+
+const FRASE = 'Do Egito até Canaã, uma dica por vez.';
 
 export default function Inicio() {
   const estado = usePartida((p) => p.estado);
@@ -39,30 +47,37 @@ export default function Inicio() {
     if (fase === 'fimDaRodada') router.replace('/tabuleiro');
   }
 
-  if (!carregada) return <View style={styles.tela} />;
+  if (!carregada) return <Tela>{null}</Tela>;
 
   if (confirmandoNovaPartida) {
     return (
-      <View style={styles.tela}>
-        <Text style={styles.titulo}>Começar uma nova partida?</Text>
-        <Text style={styles.casa}>A partida atual será descartada.</Text>
+      <Moldura>
+        <View style={styles.cartao}>
+          <Text style={[styles.rotulo, styles.rotuloDeAviso]}>Nova partida</Text>
+          <Text style={styles.titulo}>Começar uma nova partida?</Text>
+          <Text style={styles.texto}>A partida atual será descartada.</Text>
+        </View>
         <Botao titulo="Começar nova partida" onPress={confirmarNovaPartida} />
         <Botao
           titulo="Cancelar"
           variante="secundario"
           onPress={() => setConfirmandoNovaPartida(false)}
         />
-      </View>
+      </Moldura>
     );
   }
 
   if (partidaSalva) {
     return (
-      <View style={styles.tela}>
-        <Text style={styles.titulo}>Você tem uma partida salva. Quer continuar?</Text>
-        <Botao titulo="Continuar partida" onPress={continuar} />
+      <Moldura>
+        <View style={styles.cartao}>
+          <Text style={styles.rotulo}>Partida salva</Text>
+          <Text style={styles.titulo}>Quer continuar de onde parou?</Text>
+          <Equipes estado={partidaSalva} />
+        </View>
+        <Botao titulo="Continuar partida" grande onPress={continuar} />
         <Botao titulo="Nova partida" variante="secundario" onPress={novaPartida} />
-      </View>
+      </Moldura>
     );
   }
 
@@ -70,29 +85,76 @@ export default function Inicio() {
   if (estado.fase === 'fimDaRodada') return <Redirect href="/tabuleiro" />;
 
   return (
-    <View style={styles.tela}>
-      <Text style={styles.titulo}>Adivinhe o personagem, lugar, coisa ou evento bíblico.</Text>
-      <Botao titulo="Nova partida" onPress={novaPartida} />
+    <Moldura>
+      <Text style={styles.regra}>
+        Adivinhe a pessoa, o lugar, a coisa ou o evento bíblico. Quanto antes acertar, mais casas
+        anda. A primeira equipe a chegar a Canaã vence.
+      </Text>
+      <Botao titulo="Nova partida" grande onPress={novaPartida} />
+    </Moldura>
+  );
+}
+
+/** O logo no topo, a jornada em miniatura e as ações no pé da tela. */
+function Moldura({ children }: { children: React.ReactNode }) {
+  return (
+    <Tela rolar>
+      <View style={styles.topo}>
+        <Logo frase={FRASE} />
+      </View>
+      <View style={styles.pe}>
+        <Jornada equipes={CORES} />
+        {children}
+      </View>
+    </Tela>
+  );
+}
+
+function Equipes({ estado }: { estado: Estado }) {
+  if (estado.fase === 'preparacao') return null;
+  return (
+    <View style={styles.equipes}>
+      {estado.equipes.map((equipe) => (
+        <View key={equipe.cor} style={styles.equipe}>
+          <CirculoDaEquipe equipe={equipe.cor} tamanho={30} altura={2} />
+          <Text style={styles.nome} numberOfLines={1}>
+            {equipe.nome}
+          </Text>
+          <Text style={styles.casa}>
+            casa <Text style={styles.numeroDaCasa}>{equipe.casa}</Text>
+          </Text>
+        </View>
+      ))}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  tela: {
-    flex: 1,
-    padding: 24,
-    gap: 16,
-    justifyContent: 'center',
-  },
-  titulo: {
-    fontSize: 22,
-    fontWeight: '700',
-    color: '#3b2412',
+  topo: { paddingTop: espaco.enorme },
+  pe: { flex: 1, justifyContent: 'flex-end', gap: espaco.grande, paddingTop: espaco.enorme },
+  regra: {
+    ...tipo.corpo,
+    fontSize: 17,
+    lineHeight: 25,
+    color: cor.textoSuave,
     textAlign: 'center',
   },
-  casa: {
-    fontSize: 18,
-    color: '#3b2412',
-    textAlign: 'center',
+  cartao: {
+    gap: espaco.pequeno,
+    padding: 20,
+    borderWidth: 1.5,
+    borderColor: cor.borda,
+    borderRadius: raio.grande,
+    backgroundColor: cor.superficie,
+    ...base(cor.bordaForte, 4),
   },
+  rotulo: { ...tipo.rotulo, color: cor.ouroTexto },
+  rotuloDeAviso: { color: cor.vermelho },
+  titulo: { ...tipo.subtitulo, fontSize: 24, lineHeight: 28, color: cor.texto },
+  texto: { ...tipo.corpo, color: cor.textoSuave },
+  equipes: { gap: espaco.pequeno, marginTop: espaco.pequeno },
+  equipe: { flexDirection: 'row', alignItems: 'center', gap: espaco.medio },
+  nome: { flex: 1, ...tipo.nome, fontSize: 16, color: cor.texto },
+  casa: { fontFamily: fonte.display, fontSize: 14, color: cor.textoApagado },
+  numeroDaCasa: { fontFamily: fonte.displayPreta, fontSize: 18, color: cor.texto },
 });
