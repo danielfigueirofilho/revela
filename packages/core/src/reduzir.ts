@@ -102,6 +102,9 @@ export type Resultado = { tipo: 'acerto'; dica: number; casas: number } | { tipo
 
 export const TOTAL_DE_DICAS = 10;
 
+/** Canaã: a última casa do tabuleiro. Chegar ou passar dela vence a partida. */
+export const CASA_FINAL = 50;
+
 export type Acao =
   | {
       tipo: 'iniciarPartida';
@@ -135,6 +138,7 @@ export function reduzir(estado: Estado, acao: Acao): Estado {
 
     case 'proximaRodada':
       if (estado.fase !== 'fimDaRodada' || estado.efeitoPendente) return estado;
+      if (equipeVencedora(estado) !== null) return estado;
       // A ordem das equipes não muda: a vez passa para a seguinte.
       return {
         fase: 'rodada',
@@ -158,7 +162,7 @@ export function reduzir(estado: Estado, acao: Acao): Estado {
       // Dica 1 vale 10 casas, dica 10 vale 1.
       const casas = TOTAL_DE_DICAS + 1 - estado.dica;
       const equipes = estado.equipes.map((equipe, i) =>
-        i === estado.equipeDaVez ? { ...equipe, casa: equipe.casa + casas } : equipe,
+        i === estado.equipeDaVez ? { ...equipe, casa: andar(equipe.casa, casas) } : equipe,
       );
       return encerrarRodada(
         estado,
@@ -185,16 +189,28 @@ export function reduzir(estado: Estado, acao: Acao): Estado {
   }
 }
 
-/** A casa a que um efeito leva o peão que parou em `casa`, sem passar da casa 0. */
+/** A casa a que um efeito leva o peão que parou em `casa`, entre a casa 0 e a casa 50. */
 export function destinoDoEfeito(casa: number, efeito: Efeito): number {
   switch (efeito.tipo) {
     case 'ande':
-      return casa + efeito.casas;
+      return andar(casa, efeito.casas);
     case 'volte':
-      return Math.max(0, casa - efeito.casas);
+      return andar(casa, -efeito.casas);
     case 'percaAVez':
       return casa;
   }
+}
+
+/** Índice da equipe que chegou à casa 50, ou `null` se a partida continua. */
+export function equipeVencedora(estado: Estado): number | null {
+  if (estado.fase === 'preparacao') return null;
+  const vencedora = estado.equipes.findIndex((equipe) => equipe.casa >= CASA_FINAL);
+  return vencedora === -1 ? null : vencedora;
+}
+
+/** O peão anda (ou volta, se `casas` for negativo) sem sair do tabuleiro. */
+function andar(casa: number, casas: number): number {
+  return Math.min(CASA_FINAL, Math.max(0, casa + casas));
 }
 
 function encerrarRodada(

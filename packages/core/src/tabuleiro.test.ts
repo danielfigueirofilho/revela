@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  equipeVencedora,
   estadoInicial,
   reduzir,
   type Acao,
@@ -105,5 +106,58 @@ describe('aplicar casa', () => {
     const pendente = aplicar(iniciar([marVermelho]), ...acertarAndando(10));
 
     expect(reduzir(pendente, { tipo: 'proximaRodada', carta })).toEqual(pendente);
+  });
+});
+
+/** Uma rodada na dica 1, com os peões nas casas dadas e a primeira equipe da vez. */
+function rodadaCom(casas: number[], casasEspeciais: CasaEspecial[] = []): Estado {
+  const cores = ['azul', 'vermelha', 'verde', 'amarela'] as const;
+  return {
+    fase: 'rodada',
+    equipes: casas.map((casa, i) => ({ nome: `Equipe ${i}`, cor: cores[i] ?? 'azul', casa })),
+    equipeDaVez: 0,
+    equipeLeitora: 1,
+    carta,
+    dica: 1,
+    casasEspeciais,
+  };
+}
+
+describe('casa 50 e vitória', () => {
+  it('ninguém venceu enquanto nenhum peão chegou à casa 50', () => {
+    const estado = reduzir(rodadaCom([39, 45]), { tipo: 'acertou' });
+
+    expect(estado).toHaveProperty('equipes.0.casa', 49);
+    expect(equipeVencedora(estado)).toBeNull();
+  });
+
+  it('chegar exatamente à casa 50 vence', () => {
+    const estado = reduzir(rodadaCom([40, 0]), { tipo: 'acertou' });
+
+    expect(equipeVencedora(estado)).toBe(0);
+  });
+
+  it('passar da casa 50 vence, e o peão para na casa 50', () => {
+    const estado = reduzir(rodadaCom([47, 0]), { tipo: 'acertou' });
+
+    expect(estado).toHaveProperty('equipes.0.casa', 50);
+    expect(equipeVencedora(estado)).toBe(0);
+  });
+
+  it('um efeito de casa que leva à casa 50 ou além vence, no meio da rodada', () => {
+    const jordao: CasaEspecial = { ...marVermelho, casa: 46, efeito: { tipo: 'ande', casas: 5 } };
+
+    const pendente = reduzir(rodadaCom([36, 0], [jordao]), { tipo: 'acertou' });
+    expect(equipeVencedora(pendente)).toBeNull();
+
+    const estado = reduzir(pendente, { tipo: 'aplicarCasa' });
+    expect(estado).toHaveProperty('equipes.0.casa', 50);
+    expect(equipeVencedora(estado)).toBe(0);
+  });
+
+  it('depois da vitória, não há próxima rodada', () => {
+    const vitoria = reduzir(rodadaCom([45, 0]), { tipo: 'acertou' });
+
+    expect(reduzir(vitoria, { tipo: 'proximaRodada', carta })).toEqual(vitoria);
   });
 });
