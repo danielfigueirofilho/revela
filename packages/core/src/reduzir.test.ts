@@ -98,6 +98,39 @@ describe('sorteio', () => {
     }
   });
 
+  it('sorteia primeiro a categoria, e depois uma carta dela', () => {
+    // 1 carta de pessoa e 3 de lugar: com a categoria sorteada antes,
+    // a pessoa sai primeiro em cerca de metade das partidas, e não em um quarto.
+    const desigual = [
+      criarCarta('pedro', 'pessoa'),
+      criarCarta('jerico', 'lugar'),
+      criarCarta('betel', 'lugar'),
+      criarCarta('sinai', 'lugar'),
+    ];
+    const partidas = 400;
+    let pessoaPrimeiro = 0;
+    for (let semente = 1; semente <= partidas; semente++) {
+      if (cartasDaPartida(desigual, semente, 1)[0] === 'pedro') pessoaPrimeiro++;
+    }
+
+    expect(pessoaPrimeiro / partidas).toBeGreaterThan(0.4);
+    expect(pessoaPrimeiro / partidas).toBeLessThan(0.6);
+  });
+
+  it('só sorteia categorias que ainda têm cartas na partida', () => {
+    // Depois que a única carta de lugar sai, só resta sortear pessoa.
+    const desigual = [
+      criarCarta('pedro', 'pessoa'),
+      criarCarta('rute', 'pessoa'),
+      criarCarta('jerico', 'lugar'),
+    ];
+    for (let semente = 1; semente <= 50; semente++) {
+      const sorteadas = cartasDaPartida(desigual, semente, desigual.length);
+
+      expect([...sorteadas].sort()).toEqual(['jerico', 'pedro', 'rute']);
+    }
+  });
+
   it('é previsível: a mesma semente sorteia a mesma carta', () => {
     expect(primeiraCarta(42)).toBe(primeiraCarta(42));
   });

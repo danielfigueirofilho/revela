@@ -1,4 +1,4 @@
-import type { Carta } from './reduzir';
+import type { Carta, Categoria } from './reduzir';
 
 /**
  * O que o sorteio precisa saber para escolher a próxima carta. É um objeto
@@ -22,13 +22,29 @@ export interface ResultadoDoSorteio {
   semente: number;
 }
 
-/** Sorteia a próxima carta da partida. Função pura: a mesma entrada dá a mesma saída. */
+/**
+ * Sorteia a próxima carta da partida: primeiro uma categoria, entre as que
+ * ainda têm cartas que não saíram, e depois uma carta dessa categoria.
+ * Função pura: a mesma entrada dá a mesma saída.
+ */
 export function sortearCarta({ cartas, jogadas, semente }: EntradaDoSorteio): ResultadoDoSorteio {
   const disponiveis = cartas.filter((carta) => !jogadas.includes(carta.id));
-  const [indice, proximaSemente] = sortearIndice(semente, disponiveis.length);
-  const carta = disponiveis[indice];
+
+  const categorias = categoriasDe(disponiveis);
+  const [indiceDaCategoria, sementeDaCarta] = sortearIndice(semente, categorias.length);
+  const candidatas = disponiveis.filter(
+    (carta) => carta.categoria === categorias[indiceDaCategoria],
+  );
+
+  const [indiceDaCarta, proximaSemente] = sortearIndice(sementeDaCarta, candidatas.length);
+  const carta = candidatas[indiceDaCarta];
   if (!carta) throw new Error('O baralho da partida está vazio.');
   return { carta, jogadas: [...jogadas, carta.id], semente: proximaSemente };
+}
+
+/** As categorias presentes nas cartas, sem repetir, na ordem em que aparecem. */
+function categoriasDe(cartas: readonly Carta[]): Categoria[] {
+  return [...new Set(cartas.map((carta) => carta.categoria))];
 }
 
 /**
